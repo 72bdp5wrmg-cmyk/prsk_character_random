@@ -33,7 +33,7 @@ main{
 }
 body.pair main{max-width:1040px;justify-content:flex-start}
 section{display:flex;flex-direction:column}
-.nav{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 22px}
+.nav{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 22px}
 .nav a,.size,.snd{
   font:inherit;font-weight:700;font-size:15px;color:var(--fg);background:transparent;
   border:2px solid var(--fg);border-radius:999px;padding:7px 16px;text-decoration:none;cursor:pointer;
@@ -65,15 +65,19 @@ h1{font-size:clamp(34px,10.5vw,60px);line-height:1.15;margin:28px 0 6px}
   color:var(--bg);background:var(--fg);border:0;border-radius:999px;padding:12px 26px;cursor:pointer;
 }
 .nav a:focus-visible,.size:focus-visible,.snd:focus-visible,.btn:focus-visible{outline:3px solid var(--fg);outline-offset:3px}
-.snd{margin-left:auto}
+.tools{display:flex;align-items:center;gap:8px}
+@media (min-width:480px){.tools{margin-left:auto}}
 .count{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 16px;margin:20px 0 0;font-weight:700;font-size:15px}
-.count b,.live b{font-family:"Dela Gothic One","Zen Maru Gothic",sans-serif;font-weight:400;font-size:24px;letter-spacing:.02em}
-.live{margin:8px 0 0;font-weight:700;font-size:15px}
+.count b{font-family:"Dela Gothic One","Zen Maru Gothic",sans-serif;font-weight:400;font-size:24px;letter-spacing:.02em}
+.live{font-weight:700;font-size:15px;white-space:nowrap;transition:opacity .25s}
+.live.stale{opacity:.55}
+.vh{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 body.single,.btn,.size,.snd,.nav a{touch-action:manipulation}
 .promo{margin:22px 0 0;font-weight:700;font-size:15px;line-height:1.7}
 .promo a{color:inherit;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px;word-break:break-all}
 .note{font-size:12px;line-height:1.6;opacity:.8;margin:18px 0 0}
-@media (prefers-reduced-motion:reduce){body{transition:none}.card.pop{animation:none}}
+@media (max-width:430px){.nav,.tools{gap:6px}.nav a,.snd{font-size:14px;padding:6px 9px}.live{font-size:14px}}
+@media (prefers-reduced-motion:reduce){body{transition:none}.card.pop{animation:none}.live{transition:none}}
 </style>
 </head>
 <body class="single">
@@ -81,7 +85,10 @@ body.single,.btn,.size,.snd,.nav a{touch-action:manipulation}
   <nav class="nav" aria-label="モード切り替え">
     <a id="nav-single" href="#single">1人で遊ぶ</a>
     <a id="nav-pair" href="#pair">ペアで遊ぶ</a>
-    <button class="snd" id="snd" type="button" aria-pressed="true">効果音 ON</button>
+    <span class="tools">
+      <button class="snd" id="snd" type="button" aria-pressed="true">効果音 ON</button>
+      <span class="live stale" id="live" title="いま開いている人"><span class="vh">いま開いている人 </span><span id="c-live">–</span>人</span>
+    </span>
   </nav>
   <section id="v-single">
     <figure class="card" id="card"><img id="img" alt=""></figure>
@@ -103,11 +110,10 @@ body.single,.btn,.size,.snd,.nav a{touch-action:manipulation}
     <button class="btn" id="again2" type="button">もう一回引く</button>
   </section>
   <p class="count" id="count"><span>引いた回数</span><span>今回 <b id="c-now">0</b>回</span><span id="c-all-wrap">通算 <b id="c-all">0</b>回</span></p>
-  <p class="live" id="live" hidden>いま見ている人 <b id="c-live">0</b>人</p>
   <p class="promo">（チャンネル登録応援お願いします）<br>感想はYouTubeのコメントへお願いします<br><a href="https://youtube.com/@take_maru?si=o3J4rTijdxAfp2Fa" target="_blank" rel="noopener noreferrer">youtube.com/@take_maru</a><br><a href="https://www.instagram.com/takematte?evlk=MWIwYXRsbTMyMHdvMg%3D%3D&amp;utm_source=qr" target="_blank" rel="noopener noreferrer">instagram.com/takematte</a><br><a href="https://x.com/344kl?s=11" target="_blank" rel="noopener noreferrer">x.com/344kl</a></p>
   <p class="note">プロジェクトセカイ カラフルステージ! feat. 初音ミク(プロセカ)のキャラクター26人から、ランダムに1人またはペアを引けるファンメイドの非公式ページです。引いた回数と効果音の設定は、この端末のブラウザにだけ保存されます。</p>
   <p class="note" id="note"></p>
-  <p class="note" id="live-note" hidden>「いま見ている人」の表示のため、ページを開いている間だけ、ランダムなIDをFirebase（Google）のサーバーに送っています。</p>
+  <p class="note" id="live-note" hidden>人数の表示のため、ページを開いている間だけ、ランダムなIDをFirebase（Google）のサーバーに送っています。</p>
   <p class="note" id="live-debug" hidden></p>
 </main>
 <script>
@@ -295,14 +301,15 @@ renderCount();
 route();
 </script>
 <script type="module">
-/* ---- いま見ている人(Firebase Realtime Database) ----
+/* ---- 開いている人の数(Firebase Realtime Database) ----
    DB_URL に Firebase の「データベースURL」を入れると有効になります。空のままなら何もしません。
-   ページを見ている(画面が表示されている)あいだだけ数に入ります。
+   ページを開いて通信がつながっているあいだ、ずっと数に入ります(別のタブに隠れていても数えます)。
    確認用: ページのURLの末尾に ?debug=1 を付けると、いちばん下に接続の状態が出ます。 */
 var DB_URL="https://prsk-character-random-default-rtdb.asia-southeast1.firebasedatabase.app";
 var SDK="https://www.gstatic.com/firebasejs/13.4.0/";
 var dbg=/[?&]debug=1(&|$)/.test(location.search);
 var st={sdk:"-",conn:"-",read:"-",write:"-",n:"-"};
+var num=0,online=false,dead=false;
 function $(id){return document.getElementById(id);}
 function say(k,v){
   st[k]=v;
@@ -311,30 +318,41 @@ function say(k,v){
   d.hidden=false;
   d.textContent="live | SDK:"+st.sdk+" 接続:"+st.conn+" 読込:"+st.read+" 書込:"+st.write+" 人数:"+st.n;
 }
-function showN(n){
-  $("c-live").textContent=Math.max(1,n).toLocaleString("ja-JP");
-  $("live").hidden=false;
+/* 人数の表示。数字がまだ分からない間は「–」。通信が切れている間は薄く表示(数字は直前のまま) */
+function paint(){
+  if(dead)return;
+  var el=$("live");
+  el.hidden=false;
+  el.classList.toggle("stale",!online);
+  $("c-live").textContent=num>0?num.toLocaleString("ja-JP"):"–";
 }
-function hideN(){$("live").hidden=true;}
+/* 取得できない・使えないと分かったときだけ隠す */
+function hideN(){dead=true;$("live").hidden=true;}
 function why(e){return String((e&&(e.code||e.message))||e);}
+/* 新しいSDKの DataSnapshot は size、古い形式は numChildren()。どちらも無ければ数え上げる */
+function countOf(s){
+  if(typeof s.size==="number")return s.size;
+  if(typeof s.numChildren==="function")return s.numChildren();
+  var n=0;
+  s.forEach(function(){n++;});
+  return n;
+}
 (function(){
   var url=String(DB_URL).trim().replace(/\/+$/,"");
-  if(!url){say("sdk","未設定(DB_URLが空)");return;}
-  if(!/^https:\/\/[a-z0-9-]+(\.[a-z0-9-]+)*\.(firebaseio\.com|firebasedatabase\.app)$/i.test(url)){say("sdk","URLの形が違います");return;}
+  if(!url){say("sdk","未設定(DB_URLが空)");hideN();return;}
+  if(!/^https:\/\/[a-z0-9-]+(\.[a-z0-9-]+)*\.(firebaseio\.com|firebasedatabase\.app)$/i.test(url)){say("sdk","URLの形が違います");hideN();return;}
   $("live-note").hidden=false;
   say("sdk","読み込み中");
   Promise.all([import(SDK+"firebase-app.js"),import(SDK+"firebase-database.js")]).then(function(m){
     say("sdk","OK");
     var D=m[1],db=D.getDatabase(m[0].initializeApp({databaseURL:url}),url);
     var conn=D.ref(db,".info/connected"),list=D.ref(db,"presence");
-    function visible(){return document.visibilityState==="visible";}
-    if(!visible())D.goOffline(db);
-    document.addEventListener("visibilitychange",function(){
-      if(visible()){D.goOnline(db);}else{D.goOffline(db);hideN();}
-    });
     D.onValue(conn,function(s){
-      if(s.val()!==true){say("conn","待機中");hideN();return;}
+      online=s.val()===true;
+      paint();
+      if(!online){say("conn","待機中");return;}
       say("conn","OK");
+      /* つながるたびに自分の目印を1つ置く。切れたらサーバー側が自動で消す */
       var me=D.push(list);
       D.onDisconnect(me).remove()
         .then(function(){return D.set(me,true);})
@@ -342,11 +360,14 @@ function why(e){return String((e&&(e.code||e.message))||e);}
         .catch(function(e){say("write","エラー "+why(e));});
     });
     D.onValue(list,function(s){
-      var n=s.numChildren();
-      say("read","OK");say("n",n);
-      showN(n);
+      try{
+        var n=countOf(s);
+        num=Math.max(1,n);
+        say("read","OK");say("n",n);
+        paint();
+      }catch(e){say("read","エラー(処理) "+why(e));hideN();}
     },function(e){say("read","エラー "+why(e));hideN();});
-  }).catch(function(e){say("sdk","読み込み失敗 "+why(e));});
+  }).catch(function(e){say("sdk","読み込み失敗 "+why(e));hideN();});
 })();
 </script>
 </body>
