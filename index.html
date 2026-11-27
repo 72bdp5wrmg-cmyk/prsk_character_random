@@ -34,11 +34,11 @@ main{
 body.pair main{max-width:1040px;justify-content:flex-start}
 section{display:flex;flex-direction:column}
 .nav{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 22px}
-.nav a,.size{
+.nav a,.size,.snd{
   font:inherit;font-weight:700;font-size:15px;color:var(--fg);background:transparent;
   border:2px solid var(--fg);border-radius:999px;padding:7px 16px;text-decoration:none;cursor:pointer;
 }
-.nav a[aria-current="page"],.size[aria-pressed="true"]{background:var(--fg);color:var(--bg)}
+.nav a[aria-current="page"],.size[aria-pressed="true"],.snd[aria-pressed="true"]{background:var(--fg);color:var(--bg)}
 .sizes{display:flex;flex-wrap:wrap;gap:8px}
 .controls{display:flex;flex-wrap:wrap;align-items:center;gap:14px 20px;margin:0 0 30px}
 .controls .btn{margin:0;align-self:center}
@@ -64,7 +64,11 @@ h1{font-size:clamp(34px,10.5vw,60px);line-height:1.15;margin:28px 0 6px}
   align-self:flex-start;margin-top:26px;font:inherit;font-weight:700;font-size:17px;
   color:var(--bg);background:var(--fg);border:0;border-radius:999px;padding:12px 26px;cursor:pointer;
 }
-.nav a:focus-visible,.size:focus-visible,.btn:focus-visible{outline:3px solid var(--fg);outline-offset:3px}
+.nav a:focus-visible,.size:focus-visible,.snd:focus-visible,.btn:focus-visible{outline:3px solid var(--fg);outline-offset:3px}
+.snd{margin-left:auto}
+.count{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 16px;margin:20px 0 0;font-weight:700;font-size:15px}
+.count b{font-family:"Dela Gothic One","Zen Maru Gothic",sans-serif;font-weight:400;font-size:24px;letter-spacing:.02em}
+body.single,.btn,.size,.snd,.nav a{touch-action:manipulation}
 .promo{margin:22px 0 0;font-weight:700;font-size:15px;line-height:1.7}
 .promo a{color:inherit;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px;word-break:break-all}
 .note{font-size:12px;line-height:1.6;opacity:.8;margin:18px 0 0}
@@ -76,6 +80,7 @@ h1{font-size:clamp(34px,10.5vw,60px);line-height:1.15;margin:28px 0 6px}
   <nav class="nav" aria-label="モード切り替え">
     <a id="nav-single" href="#single">1人で遊ぶ</a>
     <a id="nav-pair" href="#pair">ペアで遊ぶ</a>
+    <button class="snd" id="snd" type="button" aria-pressed="true">効果音 ON</button>
   </nav>
   <section id="v-single">
     <figure class="card" id="card"><img id="img" alt=""></figure>
@@ -96,8 +101,9 @@ h1{font-size:clamp(34px,10.5vw,60px);line-height:1.15;margin:28px 0 6px}
     <div class="grid" id="grid"></div>
     <button class="btn" id="again2" type="button">もう一回引く</button>
   </section>
+  <p class="count" id="count"><span>引いた回数</span><span>今回 <b id="c-now">0</b>回</span><span id="c-all-wrap">通算 <b id="c-all">0</b>回</span></p>
   <p class="promo">（チャンネル登録応援お願いします）<br>感想はYouTubeのコメントへお願いします<br><a href="https://youtube.com/@take_maru?si=o3J4rTijdxAfp2Fa" target="_blank" rel="noopener noreferrer">youtube.com/@take_maru</a><br><a href="https://www.instagram.com/takematte?evlk=MWIwYXRsbTMyMHdvMg%3D%3D&amp;utm_source=qr" target="_blank" rel="noopener noreferrer">instagram.com/takematte</a><br><a href="https://x.com/344kl?s=11" target="_blank" rel="noopener noreferrer">x.com/344kl</a></p>
-  <p class="note">プロジェクトセカイ カラフルステージ! feat. 初音ミク(プロセカ)のキャラクター26人から、ランダムに1人またはペアを引けるファンメイドの非公式ページです。</p>
+  <p class="note">プロジェクトセカイ カラフルステージ! feat. 初音ミク(プロセカ)のキャラクター26人から、ランダムに1人またはペアを引けるファンメイドの非公式ページです。引いた回数と効果音の設定は、この端末のブラウザにだけ保存されます。</p>
   <p class="note" id="note"></p>
 </main>
 <script>
@@ -187,20 +193,90 @@ function route(){
   if(p){theme(PAIRBG);pickSet();}else{pickOne();}
   window.scrollTo(0,0);
 }
+/* ---- 効果音・引いた回数 ---- */
+var AC=null,snd=true,store=null,session=0,total=0;
+try{store=window.localStorage;store.setItem("pjskProbe","1");store.removeItem("pjskProbe");}catch(e){store=null;}
+function sget(k){try{return store?store.getItem(k):null;}catch(e){return null;}}
+function sset(k,v){try{if(store)store.setItem(k,v);}catch(e){}}
+snd=sget("pjskSound")!=="off";
+total=Math.max(0,parseInt(sget("pjskTotal"),10)||0);
+function ctx(){
+  try{
+    if(!AC){var A=window.AudioContext||window.webkitAudioContext;if(!A)return null;AC=new A();}
+    if(AC.state==="suspended"){var p=AC.resume();if(p&&p.catch)p.catch(function(){});}
+    return AC;
+  }catch(e){return null;}
+}
+function tone(c,t0,f0,f1,dur,vol,type){
+  var o=c.createOscillator(),g=c.createGain();
+  o.type=type;
+  o.frequency.setValueAtTime(f0,t0);
+  if(f1!==f0)o.frequency.exponentialRampToValueAtTime(f1,t0+dur);
+  g.gain.setValueAtTime(0.0001,t0);
+  g.gain.exponentialRampToValueAtTime(vol,t0+0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
+  o.connect(g);g.connect(c.destination);
+  o.start(t0);o.stop(t0+dur+0.03);
+}
+function sfx(kind){
+  if(!snd)return;
+  var c=ctx();if(!c)return;
+  try{
+    var t=c.currentTime+0.01;
+    if(kind==="draw"){
+      tone(c,t,880,880,0.10,0.16,"triangle");
+      tone(c,t+0.09,1318.5,1318.5,0.20,0.15,"triangle");
+    }else{
+      tone(c,t,620,500,0.06,0.10,"sine");
+    }
+  }catch(e){}
+}
+function renderCount(){
+  $("c-now").textContent=session.toLocaleString("ja-JP");
+  $("c-all").textContent=total.toLocaleString("ja-JP");
+  $("c-all-wrap").hidden=!store;
+}
+function renderSnd(){
+  var b=$("snd");
+  b.setAttribute("aria-pressed",snd?"true":"false");
+  b.textContent=snd?"効果音 ON":"効果音 OFF";
+}
+function bump(){
+  session++;
+  var s=parseInt(sget("pjskTotal"),10);
+  total=(isNaN(s)?total:s)+1;
+  sset("pjskTotal",String(total));
+  renderCount();
+}
+function draw1(){pickOne();bump();sfx("draw");}
+function draw2(){pickSet();bump();sfx("draw");}
 body.addEventListener("click",function(e){
-  if(mode!=="single"||e.target.closest("a"))return;
-  pickOne();
+  if(mode!=="single"||e.target.closest("a,button"))return;
+  draw1();
 });
-$("again").addEventListener("click",function(e){e.stopPropagation();pickOne();});
-$("again2").addEventListener("click",pickSet);
+$("again").addEventListener("click",function(e){e.stopPropagation();draw1();});
+$("again2").addEventListener("click",draw2);
+$("snd").addEventListener("click",function(e){
+  e.stopPropagation();
+  snd=!snd;
+  sset("pjskSound",snd?"on":"off");
+  renderSnd();
+  if(snd)sfx("tap");
+});
+document.querySelectorAll(".nav a").forEach(function(a){
+  a.addEventListener("click",function(){sfx("tap");});
+});
 document.querySelectorAll(".size").forEach(function(b){
   b.addEventListener("click",function(){
     n=+b.getAttribute("data-n");
+    sfx("tap");
     document.querySelectorAll(".size").forEach(function(x){x.setAttribute("aria-pressed",x===b?"true":"false");});
     pickSet();
   });
 });
 window.addEventListener("hashchange",route);
+renderSnd();
+renderCount();
 route();
 </script>
 </body>
