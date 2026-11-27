@@ -116,7 +116,6 @@ h1{font-size:clamp(34px,10.5vw,60px);line-height:1.15;margin:28px 0 6px}
     <p>引いた回数と効果音の設定は、この端末のブラウザにだけ保存されます。</p>
     <p id="note-pair" hidden>ボタンで引き直せます。同じキャラは1組の中に重なりません。</p>
     <p>キャラクター画像の著作権は各権利者に帰属します。</p>
-    <p id="live-note" hidden>接続人数の表示のため、ページを開いている間だけ、ランダムなIDをFirebase（Google）のサーバーに送っています。</p>
   </div>
   <p class="debug" id="live-debug" hidden></p>
 </main>
@@ -346,7 +345,6 @@ function countOf(s){
   var url=String(DB_URL).trim().replace(/\/+$/,"");
   if(!url){say("sdk","未設定(DB_URLが空)");hideN();return;}
   if(!/^https:\/\/[a-z0-9-]+(\.[a-z0-9-]+)*\.(firebaseio\.com|firebasedatabase\.app)$/i.test(url)){say("sdk","URLの形が違います");hideN();return;}
-  $("live-note").hidden=false;
   say("sdk","読み込み中");
   Promise.all([import(SDK+"firebase-app.js"),import(SDK+"firebase-database.js")]).then(function(m){
     say("sdk","OK");
