@@ -32,12 +32,44 @@ main{
 }
 body.pair main{max-width:1040px;justify-content:flex-start}
 section{display:flex;flex-direction:column}
-.nav{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 22px}
-.nav a,.size,.snd{
+/* 上の段: 1段目=右上に「接続人数」、2段目=右寄せで「効果音」→「もう一回引く」(一番右)、3段目=左に「あそぶ！」(押すと「ひとりで遊ぶ」「ペアで遊ぶ」が出る。あとで別のグループを同じ段に並べられる) */
+.top{display:flex;flex-direction:column;gap:10px;margin:0 0 22px}
+.nav{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.size{
   font:inherit;font-weight:700;font-size:15px;color:var(--fg);background:transparent;
   border:2px solid var(--fg);border-radius:999px;padding:7px 16px;text-decoration:none;cursor:pointer;
 }
-.nav a[aria-current="page"],.size[aria-pressed="true"],.snd[aria-pressed="true"]{background:var(--fg);color:var(--bg)}
+.size[aria-pressed="true"]{background:var(--fg);color:var(--bg)}
+/* ボタンの形: 「あそぶ！」「ひとりで遊ぶ」「ペアで遊ぶ」「もう一回引く」「効果音」は、左右がとがった六角形(三角・四角・丸ではない形)。
+   形そのもの(塗りつぶし=六角形 / 枠だけ=六角形の輪)は、ボタンの後ろに敷く ::before が受け持ちます。文字・押せる範囲・並び方は今までどおりです。
+   --tip=左右のとがりの深さ(文字の大きさに比例) --bw=枠線の太さ(枠だけのとき)。--shape が塗りつぶし(--hex)か枠だけ(--ring)かを決めます。
+   上の「もう一回引く」の下の影は、1段下にずらした六角形(::after)です */
+.grpbtn,.nav a,.snd,.drawtop,.btn{
+  --tip:.6em;--bw:2px;
+  --hex:polygon(var(--tip) 0,calc(100% - var(--tip)) 0,100% 50%,calc(100% - var(--tip)) 100%,var(--tip) 100%,0 50%);
+  --ring:polygon(var(--tip) 0,calc(100% - var(--tip)) 0,100% 50%,calc(100% - var(--tip)) 100%,var(--tip) 100%,0 50%,var(--tip) 0,
+    calc(var(--tip) + var(--bw)*.6) var(--bw),calc(var(--bw)*1.14) 50%,calc(var(--tip) + var(--bw)*.6) calc(100% - var(--bw)),
+    calc(100% - var(--tip) - var(--bw)*.6) calc(100% - var(--bw)),calc(100% - var(--bw)*1.14) 50%,calc(100% - var(--tip) - var(--bw)*.6) var(--bw),calc(var(--tip) + var(--bw)*.6) var(--bw));
+  --shape:var(--hex);
+  position:relative;isolation:isolate;
+  font:inherit;font-weight:700;color:var(--bg);background:none;border:0;border-radius:12px;
+  text-decoration:none;cursor:pointer;-webkit-tap-highlight-color:transparent;
+}
+.grpbtn::before,.nav a::before,.snd::before,.drawtop::before,.btn::before{
+  content:"";position:absolute;top:0;right:0;bottom:0;left:0;z-index:-1;
+  background:var(--fg);-webkit-clip-path:var(--shape);clip-path:var(--shape);
+}
+.grpbtn,.nav a,.snd{font-size:clamp(12px,3.6vw,15px);padding:calc(.47em + var(--bw)) calc(var(--tip) + .5em);white-space:nowrap}
+/* 枠だけのとき: 開いている「あそぶ！」・いま遊んでいない方の「ひとりで遊ぶ」「ペアで遊ぶ」・OFF のときの「効果音」(文字は --fg)。それ以外は塗りつぶし(文字は --bg) */
+.grpbtn[aria-expanded="true"],.nav a:not([aria-current="page"]),.snd:not([aria-pressed="true"]){color:var(--fg);--shape:var(--ring)}
+/* 「あそぶ！」: 閉じているときは塗りつぶし・開いているときは枠だけ(開いたときに塗りつぶしなのは、いま遊んでいる方だけ)。右の小さな「v」は開閉の目印 */
+.grpbtn{display:inline-flex;align-items:center}
+.grpbtn::after{content:"";width:.42em;height:.42em;margin-left:.6em;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:translateY(-.16em) rotate(45deg);transition:transform .2s}
+.grpbtn[aria-expanded="true"]::after{transform:translateY(.1em) rotate(-135deg)}
+.opts a{animation:optIn .2s ease-out both}
+.opts a+a{animation-delay:.04s}
+@keyframes optIn{from{opacity:0;transform:translateX(-6px)}to{opacity:1;transform:none}}
 .sizes{display:flex;flex-wrap:wrap;gap:8px}
 .controls{display:flex;flex-wrap:wrap;align-items:center;gap:14px 20px;margin:0 0 30px}
 .controls .btn{margin:0;align-self:center}
@@ -59,19 +91,23 @@ h1{font-size:clamp(34px,10.5vw,60px);line-height:1.15;margin:28px 0 6px}
 .mem h2,.mem p{color:var(--tc,inherit)}
 .mem p{margin:0;font-size:15px}
 .mem p.u{font-weight:700;margin-top:2px;color:var(--uc,var(--tc,inherit))}
-.btn{
-  align-self:flex-start;margin-top:26px;font:inherit;font-weight:700;font-size:17px;
-  color:var(--bg);background:var(--fg);border:0;border-radius:999px;padding:12px 26px;cursor:pointer;
+.btn{align-self:flex-start;margin-top:26px;font-size:17px;--tip:.75em;padding:12px calc(var(--tip) + .8em)}
+.nav a:focus-visible,.grpbtn:focus-visible,.size:focus-visible,.snd:focus-visible,.btn:focus-visible,.rs:focus-visible,.drawtop:focus-visible{outline:3px solid var(--fg);outline-offset:3px}
+.tools{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px}
+/* 右上の「接続人数」(1段目)と「効果音」「もう一回引く」(2段目)は、スマホの細い画面でも収まるよう、文字の大きさを画面の幅に合わせて12〜15pxで変える。「あそぶ！」の段も同じ大きさ */
+.tools{row-gap:6px}
+.tools .live{flex:0 0 100%;text-align:right;font-size:clamp(12px,3.6vw,15px)}
+.drawtop{font-size:clamp(12px,3.6vw,15px);padding:calc(9px + var(--bw)) calc(var(--tip) + .55em);touch-action:manipulation;white-space:nowrap}
+.drawtop::after{content:"";position:absolute;top:0;right:0;bottom:0;left:0;z-index:-2;background:rgba(0,0,0,.22);-webkit-clip-path:var(--hex);clip-path:var(--hex);transform:translateY(3px)}
+.drawtop:active{transform:translateY(2px)}
+.drawtop:active::after{transform:translateY(1px)}
+.grpbtn:active,.nav a:active,.snd:active,.btn:active{opacity:.8}
+@media (max-width:359px){.tools,.nav,.opts{gap:6px}.grpbtn,.nav a,.snd{--tip:.5em;padding:calc(.47em + var(--bw)) calc(var(--tip) + .4em)}.drawtop{--tip:.5em;padding:calc(9px + var(--bw)) calc(var(--tip) + .4em)}}
+/* 「色を強制する」表示(Windows のハイコントラストなど)では、形の下敷きは使わず、システムの色の枠線にする */
+@media (forced-colors:active){
+  .grpbtn,.nav a,.snd,.drawtop,.btn{border:2px solid ButtonText}
+  .grpbtn::before,.nav a::before,.snd::before,.drawtop::before,.btn::before{display:none}
 }
-.nav a:focus-visible,.size:focus-visible,.snd:focus-visible,.btn:focus-visible,.rs:focus-visible,.drawtop:focus-visible{outline:3px solid var(--fg);outline-offset:3px}
-.tools{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px;flex-basis:100%}
-@media (min-width:640px){.tools{flex-basis:auto;margin-left:auto}}
-/* 右寄せの3つ(もう一回引く / 効果音 / 接続人数)は、スマホの細い画面でも1行に収まるよう、文字の大きさを画面の幅に合わせて12〜15pxで変える */
-.tools .snd,.tools .live{font-size:clamp(12px,3.6vw,15px)}
-.tools .snd{padding:.47em 1.05em;white-space:nowrap}
-.drawtop{font:inherit;font-weight:700;font-size:clamp(12px,3.6vw,15px);color:var(--bg);background:var(--fg);border:2px solid var(--fg);border-radius:999px;padding:9px 1.1em;cursor:pointer;touch-action:manipulation;white-space:nowrap;box-shadow:0 3px 0 rgba(0,0,0,.22)}
-.drawtop:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.22)}
-@media (max-width:359px){.tools{gap:6px}.tools .snd{padding:.47em .85em}.drawtop{padding:9px .9em}}
 .count{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 16px;margin:20px 0 0;font-weight:700;font-size:15px}
 .count b{font-family:"Dela Gothic One","Zen Maru Gothic",sans-serif;font-weight:400;font-size:24px;letter-spacing:.02em}
 .cnt-row{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px;margin:20px 0 0}
@@ -80,9 +116,15 @@ h1{font-size:clamp(34px,10.5vw,60px);line-height:1.15;margin:28px 0 6px}
 .rs.armed{color:var(--bg);background:var(--fg);opacity:1}
 .live{font-weight:700;font-size:15px;white-space:nowrap;transition:opacity .25s}
 .live.stale{opacity:.55}
-.btn,.size,.snd,.nav a,.drawtop{touch-action:manipulation}
+.btn,.size,.snd,.nav a,.grpbtn,.drawtop{touch-action:manipulation}
 .promo{margin:22px 0 0;font-weight:700;font-size:15px;line-height:1.7}
 .promo a{color:inherit;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px;word-break:break-all}
+/* 最新の動画(YouTube公式の埋め込み)。横長 16:9 のまま画面の幅に合わせる(読み込み前から高さが決まっているので、あとから下がずれない) */
+.latest{margin:26px 0 0;max-width:560px}
+.latest h2{font-size:clamp(20px,5.4vw,26px);line-height:1.2;margin:0 0 10px}
+.yt{aspect-ratio:16/9;border-radius:18px;overflow:hidden;background:rgba(0,0,0,.28);box-shadow:0 0 0 4px var(--fg)}
+.yt iframe{display:block;width:100%;height:100%;border:0}
+.latest .more{display:inline-block;margin-top:12px;font-weight:700;font-size:15px;color:inherit;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px}
 .notes{margin:20px 0 0;font-size:12px;line-height:1.6;color:var(--nf,var(--fg));opacity:.6;transition:color .35s ease}
 .notes p{margin:0}
 .notes p:not([hidden])~p:not([hidden]){margin-top:.6em}
@@ -90,30 +132,36 @@ h1{font-size:clamp(34px,10.5vw,60px);line-height:1.15;margin:28px 0 6px}
 .times{margin:10px 0 0;font-weight:700;font-size:15px}
 .times b{font-family:"Dela Gothic One","Zen Maru Gothic",sans-serif;font-weight:400;font-size:22px;letter-spacing:.02em;margin:0 2px}
 .mem p.times{margin-top:8px;font-size:15px}
-/* 背景の三角形: 枠線だけ。後ろに敷くだけで、タップや文字の邪魔はしない(pointer-events:none)。色・位置・動きは JS(triInit / triTint)がランダムに決める */
+/* 背景の三角形: 枠線だけ。後ろに敷くだけで、タップや文字の邪魔はしない(pointer-events:none)。色・位置・動きは JS(triInit / triTint)がランダムに決める。
+   動き(triRoam): いま見えている位置を通る一本の直線の上を、ゆっくり行ったり来たりしながら少し回る。--x0/--y0/--r0 が片方の端、--x1/--y1/--r1 がもう片方の端 */
 #bgtri{position:fixed;left:0;top:0;right:0;bottom:0;z-index:-1;overflow:hidden;pointer-events:none}
-#bgtri span{position:absolute;display:block;color:var(--tc,transparent);transition:color .9s ease;animation:triA 60s ease-in-out infinite alternate;will-change:transform}
+#bgtri span{position:absolute;display:block;color:var(--tc,transparent);transition:color .9s ease;animation:triRoam 60s ease-in-out infinite alternate;will-change:transform}
 #bgtri svg{display:block;width:100%;height:100%;overflow:visible}
 #bgtri polygon{fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
-@keyframes triA{from{transform:translate(0,0) rotate(0deg)}to{transform:translate(6vmin,-5vmin) rotate(40deg)}}
-@keyframes triB{from{transform:translate(0,0) rotate(0deg)}to{transform:translate(-7vmin,4vmin) rotate(-55deg)}}
-@keyframes triC{from{transform:translate(0,0) rotate(0deg)}to{transform:translate(4vmin,7vmin) rotate(30deg)}}
-@keyframes triD{from{transform:translate(0,0) rotate(0deg)}to{transform:translate(-5vmin,-6vmin) rotate(-35deg)}}
-@media (prefers-reduced-motion:reduce){body{transition:none}.card.pop{animation:none}.live{transition:none}.notes{transition:none}#bgtri span{animation:none!important;transition:none!important}.drawtop:active{transform:none}}
+@keyframes triRoam{
+  from{transform:translate(var(--x0,0),var(--y0,0)) rotate(var(--r0,0deg))}
+  to{transform:translate(var(--x1,0),var(--y1,0)) rotate(var(--r1,0deg))}
+}
+@media (prefers-reduced-motion:reduce){body{transition:none}.card.pop{animation:none}.live{transition:none}.notes{transition:none}#bgtri span{animation:none!important;transition:none!important}.drawtop:active{transform:none}.opts a{animation:none}.grpbtn::after{transition:none}}
 </style>
 </head>
 <body class="single">
 <div id="bgtri" aria-hidden="true"></div>
 <main>
-  <nav class="nav" aria-label="モード切り替え">
-    <a id="nav-single" href="#single">1人で遊ぶ</a>
-    <a id="nav-pair" href="#pair">ペアで遊ぶ</a>
+  <div class="top">
     <span class="tools">
-      <button class="drawtop" id="again-top" type="button">もう一回引く</button>
-      <button class="snd" id="snd" type="button" aria-pressed="true">効果音 ON</button>
       <span class="live stale" id="live" title="いまこのページを開いている数">接続人数：<span id="c-live">-</span>人</span>
+      <button class="snd" id="snd" type="button" aria-pressed="true">効果音 ON</button>
+      <button class="drawtop" id="again-top" type="button">もう一回引く</button>
     </span>
-  </nav>
+    <nav class="nav" aria-label="モード切り替え">
+      <button class="grpbtn" id="play-btn" type="button" aria-expanded="false" aria-controls="play-opts">あそぶ！</button>
+      <span class="opts" id="play-opts" hidden>
+        <a id="nav-single" href="#single">ひとりで遊ぶ</a>
+        <a id="nav-pair" href="#pair">ペアで遊ぶ</a>
+      </span>
+    </nav>
+  </div>
   <section id="v-single">
     <figure class="card" id="card"><img id="img" alt=""></figure>
     <h1 id="name"></h1>
@@ -138,7 +186,12 @@ h1{font-size:clamp(34px,10.5vw,60px);line-height:1.15;margin:28px 0 6px}
     <p class="count" id="count"><span>引いた回数</span><span>今回 <b id="c-now">0</b>回</span><span id="c-all-wrap">通算 <b id="c-all">0</b>回</span></p>
     <button class="rs" id="rs" type="button">通算・出た回数をリセット</button>
   </div>
-  <p class="promo">（チャンネル登録応援お願いします）<br>感想はYouTubeのコメントへお願いします<br><a href="https://youtube.com/@take_maru?si=o3J4rTijdxAfp2Fa" target="_blank" rel="noopener noreferrer">youtube.com/@take_maru</a><br><a href="https://www.instagram.com/takematte?evlk=MWIwYXRsbTMyMHdvMg%3D%3D&amp;utm_source=qr" target="_blank" rel="noopener noreferrer">instagram.com/takematte</a><br><a href="https://x.com/344kl?s=11" target="_blank" rel="noopener noreferrer">x.com/344kl</a></p>
+  <div class="latest" id="latest">
+    <h2>最新の動画</h2>
+    <div class="yt"><iframe id="yt-frame" title="たけまるの最新動画(YouTube)" data-src="https://www.youtube-nocookie.com/embed/videoseries?list=UUye9ENf2ljDVO9iDVYuduXw" allow="encrypted-media; picture-in-picture; web-share; clipboard-write" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+    <a class="more" href="https://www.youtube.com/@take_maru/videos" target="_blank" rel="noopener noreferrer">YouTubeで動画をもっと見る</a>
+  </div>
+  <p class="promo">（チャンネル登録応援お願いします）<br>（フォローお願いします）<br><a href="https://x.com/344kl?s=11" target="_blank" rel="noopener noreferrer">x.com/344kl</a><br><a href="https://www.instagram.com/takematte?evlk=MWIwYXRsbTMyMHdvMg%3D%3D&amp;utm_source=qr" target="_blank" rel="noopener noreferrer">instagram.com/takematte</a></p>
   <div class="notes">
     <p>プロジェクトセカイ カラフルステージ! feat. 初音ミク(プロセカ)のキャラクター26人から、ランダムに1人またはペアを引けるファンメイドの非公式ページです。</p>
     <p>引いた回数と効果音の設定は、この端末のブラウザにだけ保存されます。</p>
@@ -249,6 +302,7 @@ function route(){
   var p=location.hash==="#pair";
   mode=p?"pair":"single";
   body.className=mode;
+  playOpen(false);
   $("v-single").hidden=p;
   $("v-pair").hidden=!p;
   $("nav-single").setAttribute("aria-current",p?"false":"page");
@@ -412,8 +466,23 @@ $("rs").addEventListener("click",function(){
   cntWrite({c:Object.create(null)});
   renderCount();refreshTimes();sfx("tap");rsView("done");
 });
+/* 「あそぶ！」のグループ: 押すと「ひとりで遊ぶ」「ペアで遊ぶ」が出る。選んだとき・外をタップしたとき・Esc・タブが切り替わったときに閉じる */
+function playOpen(on){
+  $("play-btn").setAttribute("aria-expanded",on?"true":"false");
+  $("play-opts").hidden=!on;
+}
+$("play-btn").addEventListener("click",function(){
+  sfx("tap");
+  playOpen($("play-opts").hidden);
+});
 document.querySelectorAll(".nav a").forEach(function(a){
-  a.addEventListener("click",function(){sfx("tap");});
+  a.addEventListener("click",function(){sfx("tap");playOpen(false);$("play-btn").focus();});
+});
+document.addEventListener("click",function(e){
+  if(!$("play-opts").hidden&&!e.target.closest(".nav"))playOpen(false);
+});
+document.addEventListener("keydown",function(e){
+  if(e.key==="Escape"&&!$("play-opts").hidden){playOpen(false);$("play-btn").focus();}
 });
 document.querySelectorAll(".size").forEach(function(b){
   b.addEventListener("click",function(){
@@ -423,13 +492,16 @@ document.querySelectorAll(".size").forEach(function(b){
     pickSet();
   });
 });
-/* ---- 背景の三角形(枠線だけ・色はランダム・まばらにゆっくり動く) ----
+/* ---- 背景の三角形(枠線だけ・色はランダム・まばらに、画面全体をゆっくり動く) ----
    キャラクターの色(背景)が主役のままになるよう、線は細く、やや透明にしています(透明度は 0.4〜0.6 くらい)。
    色は、色相はランダム。明るさと透明度は「背景の上で見える濃さの差」が毎回ほぼ同じ(控えめ・でも消えない)になるよう計算します
    (暗い背景では明るい線、明るい背景では濃い線)。引くたび(背景の色が変わるたび)に、色はランダムに入れ替わります。
    大きさは、少しの大きいものと、たくさんの小さいもの。一部は少しだけぼかして、奥行きを出します。
-   位置は、候補を何か所か出して、いまある三角形から一番遠い所を選ぶ方法で、偏らないようにしています。 */
-var triEls=[],TRI_ANIM=["triA","triB","triC","triD"];
+   位置は、候補を何か所か出して、いまある三角形から一番遠い所を選ぶ方法で、偏らないようにしています。
+   動きは、開いた瞬間に見えている位置(=上の方法で決めた位置)を通る一本の直線の上を、行ったり来たりします(往復の端は画面の外に出すぎない所まで)。
+   向きはランダム(上下左右・ななめ)。往復の長さは画面の対角線の30〜56%・速さは1秒に6〜11pxくらい(1回の片道は30〜120秒)で、ゆっくり少し回ります。
+   そのため三角形は、画面のどこにでも行きます。「動きを減らす」の設定のときは、CSS側で止まります。 */
+var triEls=[];
 function rnd(a,b){return a+Math.random()*(b-a);}
 function hueDist(a,b){var d=Math.abs(a-b)%360;return d>180?360-d:d;}
 function hslOf(h){
@@ -454,26 +526,60 @@ function findL(h,s,target){
   for(i=0;i<10;i++){m=(lo+hi)/2;if(lum(hslHex(h,s,m))<target)lo=m;else hi=m;}
   return (lo+hi)/2;
 }
+/* ease-in-out(cubic-bezier(.42,0,.58,1))で「進み具合 r(0〜1)」に着く時刻の割合(0〜1)。
+   往復の途中にいる三角形を、開いた瞬間から正しい位置で動かし始めるために使う */
+function easeT(r){
+  var lo=0,hi=1,s=.5,i;
+  for(i=0;i<24;i++){s=(lo+hi)/2;if(3*s*s-2*s*s*s<r)lo=s;else hi=s;}
+  s=(lo+hi)/2;
+  return 3*(1-s)*(1-s)*s*.42+3*(1-s)*s*s*.58+s*s*s;
+}
 function triInit(){
   var box=$("bgtri");
   if(!box||triEls.length)return;
   var W=Math.max(320,window.innerWidth||0),H=Math.max(480,window.innerHeight||0);
   var N=Math.max(11,Math.min(16,Math.round(W*H/45000))),pts=[],i,k,NS="http://www.w3.org/2000/svg";
+  var diag=Math.sqrt(W*W+H*H);
   for(i=0;i<N;i++){
-    var best=null,bd=-1,dur=rnd(45,90),big=Math.random()<.3;
+    var best=null,bd=-1,big=Math.random()<.3;
     for(k=0;k<8;k++){
       var x=rnd(.03,.97),y=rnd(.02,.98),md=1e12;
       pts.forEach(function(q){var dx=(x-q[0])*W,dy=(y-q[1])*H;md=Math.min(md,dx*dx+dy*dy);});
       if(md>bd){bd=md;best=[x,y];}
     }
     pts.push(best);
+    /* 動く向きと長さ: 向きを何通りか試して、画面の外に出すぎずに長くとれるものを選ぶ(隅にいる三角形は、画面の内側へ向かう向きになる) */
+    var want=rnd(.30,.56)*diag,tot=0,ang=0,rb=0,rf=0;
+    /* (sx,sy)の向きに、画面の端(左・上は少し外まで、右・下は位置を決めたときと同じ範囲まで)にぶつかるまでの距離(px) */
+    var room=function(sx,sy){
+      var rx=Math.abs(sx)<1e-6?1e9:(sx>0?(.97-best[0])*W:(best[0]+.04)*W)/Math.abs(sx),
+          ry=Math.abs(sy)<1e-6?1e9:(sy>0?(.98-best[1])*H:(best[1]+.03)*H)/Math.abs(sy);
+      return Math.min(rx,ry);
+    };
+    for(k=0;k<12;k++){
+      var a=rnd(0,Math.PI*2),cx=Math.cos(a),cy=Math.sin(a),roomF=room(cx,cy),roomB=room(-cx,-cy),t_=Math.min(roomF+roomB,want),half=t_/2;
+      if(t_>tot){
+        tot=t_;ang=a;
+        rb=Math.min(roomB,half+Math.max(0,half-roomF));
+        rf=tot-rb;
+      }
+      if(tot>=want)break;
+    }
+    var ux=Math.cos(ang),uy=Math.sin(ang),r=tot>0?rb/tot:.5;
+    var dur=Math.round(Math.max(30,Math.min(120,tot/rnd(6,11)))),R=rnd(80,220)*(Math.random()<.5?-1:1);
     var sp=document.createElement("span"),sv=document.createElementNS(NS,"svg"),pg=document.createElementNS(NS,"polygon");
     sp.style.left=(best[0]*100).toFixed(1)+"%";
     sp.style.top=(best[1]*100).toFixed(1)+"%";
     sp.style.width=sp.style.height=(big?rnd(20,32):rnd(7,16)).toFixed(1)+"vmin";
-    sp.style.animationName=TRI_ANIM[Math.floor(Math.random()*TRI_ANIM.length)];
-    sp.style.animationDuration=dur.toFixed(0)+"s";
-    sp.style.animationDelay="-"+rnd(0,dur).toFixed(1)+"s";
+    /* from=後ろ側の端・to=前側の端(画面の幅・高さに対する割合で持つので、画面の大きさが変わってもついてくる) */
+    sp.style.setProperty("--x0",(-ux*rb/W*100).toFixed(2)+"vw");
+    sp.style.setProperty("--y0",(-uy*rb/H*100).toFixed(2)+"vh");
+    sp.style.setProperty("--r0",(-r*R).toFixed(1)+"deg");
+    sp.style.setProperty("--x1",(ux*rf/W*100).toFixed(2)+"vw");
+    sp.style.setProperty("--y1",(uy*rf/H*100).toFixed(2)+"vh");
+    sp.style.setProperty("--r1",((1-r)*R).toFixed(1)+"deg");
+    sp.style.animationDuration=dur+"s";
+    sp.style.animationDelay="-"+(easeT(r)*dur).toFixed(2)+"s";
     sv.setAttribute("viewBox","0 0 100 100");
     sv.setAttribute("aria-hidden","true");
     sv.style.transform="rotate("+Math.round(rnd(0,360))+"deg)";
@@ -496,6 +602,20 @@ function triTint(bg){
     t.style.setProperty("--tc","hsla("+Math.round(h)+",80%,"+findL(h,80,op).toFixed(1)+"%,"+a.toFixed(2)+")");
   });
 }
+/* ---- 最新の動画(YouTube) ----
+   チャンネルの「アップロード済み」の再生リストを、YouTube公式の埋め込みで出します。新しい動画を上げると、自動で入れ替わります(APIキーなどは使いません)。
+   画面の近くまでスクロールされるまで読み込みません(下まで見ない人は、YouTube とは通信しません)。 */
+(function(){
+  var f=$("yt-frame"),u=f&&f.getAttribute("data-src"),io;
+  if(!f||!u)return;
+  function load(){if(!f.getAttribute("src"))f.setAttribute("src",u);}
+  if(window.IntersectionObserver){
+    io=new IntersectionObserver(function(es){
+      if(es.some(function(e){return e.isIntersecting;})){load();io.disconnect();}
+    },{rootMargin:"300px 0px"});
+    io.observe(f.parentNode);
+  }else{load();}
+})();
 window.addEventListener("hashchange",route);
 renderSnd();
 renderCount();
