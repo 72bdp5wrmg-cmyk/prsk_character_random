@@ -63,29 +63,53 @@ h1{font-size:clamp(34px,10.5vw,60px);line-height:1.15;margin:28px 0 6px}
   align-self:flex-start;margin-top:26px;font:inherit;font-weight:700;font-size:17px;
   color:var(--bg);background:var(--fg);border:0;border-radius:999px;padding:12px 26px;cursor:pointer;
 }
-.nav a:focus-visible,.size:focus-visible,.snd:focus-visible,.btn:focus-visible{outline:3px solid var(--fg);outline-offset:3px}
-.tools{display:flex;align-items:center;gap:8px;flex-basis:100%}
-@media (min-width:560px){.tools{flex-basis:auto;margin-left:auto}}
+.nav a:focus-visible,.size:focus-visible,.snd:focus-visible,.btn:focus-visible,.rs:focus-visible,.drawtop:focus-visible{outline:3px solid var(--fg);outline-offset:3px}
+.tools{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px;flex-basis:100%}
+@media (min-width:640px){.tools{flex-basis:auto;margin-left:auto}}
+/* 右寄せの3つ(もう一回引く / 効果音 / 接続人数)は、スマホの細い画面でも1行に収まるよう、文字の大きさを画面の幅に合わせて12〜15pxで変える */
+.tools .snd,.tools .live{font-size:clamp(12px,3.6vw,15px)}
+.tools .snd{padding:.47em 1.05em;white-space:nowrap}
+.drawtop{font:inherit;font-weight:700;font-size:clamp(12px,3.6vw,15px);color:var(--bg);background:var(--fg);border:2px solid var(--fg);border-radius:999px;padding:9px 1.1em;cursor:pointer;touch-action:manipulation;white-space:nowrap;box-shadow:0 3px 0 rgba(0,0,0,.22)}
+.drawtop:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.22)}
+@media (max-width:359px){.tools{gap:6px}.tools .snd{padding:.47em .85em}.drawtop{padding:9px .9em}}
 .count{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 16px;margin:20px 0 0;font-weight:700;font-size:15px}
 .count b{font-family:"Dela Gothic One","Zen Maru Gothic",sans-serif;font-weight:400;font-size:24px;letter-spacing:.02em}
+.cnt-row{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px;margin:20px 0 0}
+.cnt-row .count{margin:0}
+.rs{font:inherit;font-weight:700;font-size:13px;line-height:1.3;color:var(--fg);background:transparent;border:2px solid var(--fg);border-radius:999px;padding:3px 12px;cursor:pointer;touch-action:manipulation;opacity:.85;text-align:left}
+.rs.armed{color:var(--bg);background:var(--fg);opacity:1}
 .live{font-weight:700;font-size:15px;white-space:nowrap;transition:opacity .25s}
 .live.stale{opacity:.55}
-.btn,.size,.snd,.nav a{touch-action:manipulation}
+.btn,.size,.snd,.nav a,.drawtop{touch-action:manipulation}
 .promo{margin:22px 0 0;font-weight:700;font-size:15px;line-height:1.7}
 .promo a{color:inherit;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px;word-break:break-all}
 .notes{margin:20px 0 0;font-size:12px;line-height:1.6;color:var(--nf,var(--fg));opacity:.6;transition:color .35s ease}
 .notes p{margin:0}
-.notes p+p{margin-top:.6em}
+.notes p:not([hidden])~p:not([hidden]){margin-top:.6em}
 .debug{margin:12px 0 0;font-size:12px;line-height:1.6;word-break:break-all}
-@media (prefers-reduced-motion:reduce){body{transition:none}.card.pop{animation:none}.live{transition:none}.notes{transition:none}}
+.times{margin:10px 0 0;font-weight:700;font-size:15px}
+.times b{font-family:"Dela Gothic One","Zen Maru Gothic",sans-serif;font-weight:400;font-size:22px;letter-spacing:.02em;margin:0 2px}
+.mem p.times{margin-top:8px;font-size:15px}
+/* 背景の三角形: 枠線だけ。後ろに敷くだけで、タップや文字の邪魔はしない(pointer-events:none)。色・位置・動きは JS(triInit / triTint)がランダムに決める */
+#bgtri{position:fixed;left:0;top:0;right:0;bottom:0;z-index:-1;overflow:hidden;pointer-events:none}
+#bgtri span{position:absolute;display:block;color:var(--tc,transparent);transition:color .9s ease;animation:triA 60s ease-in-out infinite alternate;will-change:transform}
+#bgtri svg{display:block;width:100%;height:100%;overflow:visible}
+#bgtri polygon{fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
+@keyframes triA{from{transform:translate(0,0) rotate(0deg)}to{transform:translate(6vmin,-5vmin) rotate(40deg)}}
+@keyframes triB{from{transform:translate(0,0) rotate(0deg)}to{transform:translate(-7vmin,4vmin) rotate(-55deg)}}
+@keyframes triC{from{transform:translate(0,0) rotate(0deg)}to{transform:translate(4vmin,7vmin) rotate(30deg)}}
+@keyframes triD{from{transform:translate(0,0) rotate(0deg)}to{transform:translate(-5vmin,-6vmin) rotate(-35deg)}}
+@media (prefers-reduced-motion:reduce){body{transition:none}.card.pop{animation:none}.live{transition:none}.notes{transition:none}#bgtri span{animation:none!important;transition:none!important}.drawtop:active{transform:none}}
 </style>
 </head>
 <body class="single">
+<div id="bgtri" aria-hidden="true"></div>
 <main>
   <nav class="nav" aria-label="モード切り替え">
     <a id="nav-single" href="#single">1人で遊ぶ</a>
     <a id="nav-pair" href="#pair">ペアで遊ぶ</a>
     <span class="tools">
+      <button class="drawtop" id="again-top" type="button">もう一回引く</button>
       <button class="snd" id="snd" type="button" aria-pressed="true">効果音 ON</button>
       <span class="live stale" id="live" title="いまこのページを開いている数">接続人数：<span id="c-live">-</span>人</span>
     </span>
@@ -95,6 +119,7 @@ h1{font-size:clamp(34px,10.5vw,60px);line-height:1.15;margin:28px 0 6px}
     <h1 id="name"></h1>
     <p class="reading" id="reading"></p>
     <p class="unit" id="unit"></p>
+    <p class="times" id="times">出た回数：<b>0</b>回</p>
     <button class="btn" id="again" type="button">もう一回引く</button>
   </section>
   <section id="v-pair" hidden>
@@ -109,12 +134,17 @@ h1{font-size:clamp(34px,10.5vw,60px);line-height:1.15;margin:28px 0 6px}
     <div class="grid" id="grid"></div>
     <button class="btn" id="again2" type="button">もう一回引く</button>
   </section>
-  <p class="count" id="count"><span>引いた回数</span><span>今回 <b id="c-now">0</b>回</span><span id="c-all-wrap">通算 <b id="c-all">0</b>回</span></p>
+  <div class="cnt-row">
+    <p class="count" id="count"><span>引いた回数</span><span>今回 <b id="c-now">0</b>回</span><span id="c-all-wrap">通算 <b id="c-all">0</b>回</span></p>
+    <button class="rs" id="rs" type="button">通算・出た回数をリセット</button>
+  </div>
   <p class="promo">（チャンネル登録応援お願いします）<br>感想はYouTubeのコメントへお願いします<br><a href="https://youtube.com/@take_maru?si=o3J4rTijdxAfp2Fa" target="_blank" rel="noopener noreferrer">youtube.com/@take_maru</a><br><a href="https://www.instagram.com/takematte?evlk=MWIwYXRsbTMyMHdvMg%3D%3D&amp;utm_source=qr" target="_blank" rel="noopener noreferrer">instagram.com/takematte</a><br><a href="https://x.com/344kl?s=11" target="_blank" rel="noopener noreferrer">x.com/344kl</a></p>
   <div class="notes">
     <p>プロジェクトセカイ カラフルステージ! feat. 初音ミク(プロセカ)のキャラクター26人から、ランダムに1人またはペアを引けるファンメイドの非公式ページです。</p>
     <p>引いた回数と効果音の設定は、この端末のブラウザにだけ保存されます。</p>
     <p id="note-pair" hidden>ボタンで引き直せます。同じキャラは1組の中に重なりません。</p>
+    <p class="n-single" hidden>連続で同じキャラクターが表示されることはありません。</p>
+    <p class="n-pair" hidden>『ペアで遊ぶ』は同じキャラが並ぶことはありません。</p>
     <p>キャラクター画像の著作権は各権利者に帰属します。</p>
   </div>
   <p class="debug" id="live-debug" hidden></p>
@@ -132,6 +162,7 @@ function theme(bg){
   root.style.setProperty("--bg",bg);
   root.style.setProperty("--fg",lum(bg)>0.62?"#2B2230":"#FFFFFF");
   root.style.setProperty("--nf",noteColor(bg));
+  triTint(bg);
 }
 /* 薄く表示する説明文の文字色: 白/濃色のうち、背景とのコントラストが高い方 */
 function noteColor(bg){
@@ -157,6 +188,7 @@ function pickOne(){
   $("reading").textContent=c.r;
   $("unit").textContent=c.u;
   $("unit").style.color=unitColor(c.u);
+  setTimes($("times"),cntGet("c",c.n));
   
   pop($("card"));
 }
@@ -194,6 +226,7 @@ function pickSet(){
   var g=$("grid"),names=[];
   g.textContent="";
   g.style.setProperty("--cols",n===4?2:Math.min(n,3));
+  var cnts=cntRead();
   out.forEach(function(k){
     var c=C[k],f=el("figure","mem"),cd=el("div","card pop"),im=el("img");
     f.style.setProperty("--mc",c.c);
@@ -206,6 +239,7 @@ function pickSet(){
     f.appendChild(el("h2","",c.n));
     f.appendChild(el("p","",c.r));
     f.appendChild(el("p","u",c.u));
+    f.appendChild(mkTimes(cnts.c[c.n]||0,c.n));
     g.appendChild(f);
     names.push(c.n);
   });
@@ -220,6 +254,8 @@ function route(){
   $("nav-single").setAttribute("aria-current",p?"false":"page");
   $("nav-pair").setAttribute("aria-current",p?"page":"false");
   $("note-pair").hidden=!p;
+  document.querySelectorAll(".n-single").forEach(function(e){e.hidden=mode!=="single";});
+  document.querySelectorAll(".n-pair").forEach(function(e){e.hidden=mode!=="pair";});
   if(p){theme(PAIRBG);pickSet();}else{pickOne();}
   window.scrollTo(0,0);
 }
@@ -230,6 +266,65 @@ function sget(k){try{return store?store.getItem(k):null;}catch(e){return null;}}
 function sset(k,v){try{if(store)store.setItem(k,v);}catch(e){}}
 snd=sget("pjskSound")!=="off";
 total=Math.max(0,parseInt(sget("pjskTotal"),10)||0);
+/* ---- 出た回数(キャラクターごと) ----
+   「もう一回引く」で引いたときだけ数えます(通算と同じ決まり。最初に出たもの・タブや人数の切り替えで出たものは数えません)。
+   ペアは、出た全員を1回ずつ数えます。この端末のブラウザにだけ保存します(保存できないときは、開いている間だけ)。
+   保存の形(pjskCnt): {"c":{"初音ミク":3,…}}  c=キャラクター(名前)。「通算・出た回数をリセット」で0に戻ります。 */
+var CNT_KEY="pjskCnt",cntMem={c:Object.create(null)};
+function cntParse(raw){
+  var o,m,r={c:Object.create(null)};
+  try{o=JSON.parse(raw);}catch(e){return null;}
+  if(!o||typeof o!=="object"||Array.isArray(o))return null;
+  m=o.c;
+  if(m&&typeof m==="object"&&!Array.isArray(m)){
+    Object.keys(m).forEach(function(id){
+      var v=m[id];
+      if(typeof v==="number"&&isFinite(v)&&v>=1)r.c[id]=Math.min(Math.floor(v),999999999);
+    });
+  }
+  return r;
+}
+/* 保存してある分を読む(別のタブで増えていても拾う)。読めないときは、直前に分かっている分 */
+function cntRead(){
+  var raw=sget(CNT_KEY),d=raw===null?null:cntParse(raw);
+  if(d)cntMem=d;
+  return cntMem;
+}
+function cntWrite(d){
+  cntMem=d;
+  sset(CNT_KEY,JSON.stringify(d));
+}
+function cntGet(kind,id){return cntRead()[kind][id]||0;}
+/* list=[["c","初音ミク"],["c","鏡音リン"],…] を1回ずつ増やして、増えたあとの回数を同じ順で返す */
+function cntHit(list){
+  var d=cntRead(),out=[];
+  list.forEach(function(p){
+    d[p[0]][p[1]]=(d[p[0]][p[1]]||0)+1;
+    out.push(d[p[0]][p[1]]);
+  });
+  cntWrite(d);
+  return out;
+}
+function fmtN(v){return v.toLocaleString("ja-JP");}
+function setTimes(p,v){p.querySelector("b").textContent=fmtN(v);}
+function mkTimes(v,id){
+  var p=el("p","times"),b=el("b","",fmtN(v));
+  p.setAttribute("data-id",id);
+  p.appendChild(document.createTextNode("出た回数："));
+  p.appendChild(b);
+  p.appendChild(document.createTextNode("回"));
+  return p;
+}
+function hitView(list,els){
+  var v=cntHit(list);
+  els.forEach(function(e,i){setTimes(e,v[i]);});
+}
+/* 画面に出ている「出た回数」をすべて、保存してある値に合わせる(リセットしたあとなど) */
+function refreshTimes(){
+  var d=cntRead();
+  if(last>=0)setTimes($("times"),d.c[C[last].n]||0);
+  [].forEach.call(document.querySelectorAll("#grid .times"),function(p){setTimes(p,d.c[p.getAttribute("data-id")]||0);});
+}
 function ctx(){
   try{
     if(!AC){var A=window.AudioContext||window.webkitAudioContext;if(!A)return null;AC=new A();}
@@ -265,6 +360,7 @@ function renderCount(){
   $("c-now").textContent=session.toLocaleString("ja-JP");
   $("c-all").textContent=total.toLocaleString("ja-JP");
   $("c-all-wrap").hidden=!store;
+  $("rs").hidden=!store;
 }
 function renderSnd(){
   var b=$("snd");
@@ -278,15 +374,43 @@ function bump(){
   sset("pjskTotal",String(total));
   renderCount();
 }
-function draw1(){pickOne();bump();sfx("draw");}
-function draw2(){pickSet();bump();sfx("draw");}
+function draw1(){pickOne();bump();hitView([["c",C[last].n]],[$("times")]);sfx("draw");}
+function draw2(){
+  pickSet();bump();
+  var ps=[].slice.call(document.querySelectorAll("#grid .times"));
+  hitView(ps.map(function(p){return ["c",p.getAttribute("data-id")];}),ps);
+  sfx("draw");
+}
+/* 上のバーの「もう一回引く」: 今のタブの大きいボタンと同じ動き(数え方・効果音も同じ) */
+function drawTop(){if(mode==="pair")draw2();else draw1();}
 $("again").addEventListener("click",draw1);
 $("again2").addEventListener("click",draw2);
+$("again-top").addEventListener("click",drawTop);
 $("snd").addEventListener("click",function(){
   snd=!snd;
   sset("pjskSound",snd?"on":"off");
   renderSnd();
   if(snd)sfx("tap");
+});
+/* 「通算」と「出た回数」のリセット: 押し間違いを防ぐため、2回押して確定します(1回目で確認の表示・4秒たつと元に戻る。続けて素早く2回押しても確定しない) */
+var rsTimer=0,rsAt=0;
+function rsView(st){
+  var b=$("rs");
+  clearTimeout(rsTimer);
+  if(st==="armed"){
+    b.textContent="もう一度押すと0に戻ります";b.classList.add("armed");b.setAttribute("data-armed","1");
+    rsAt=Date.now();rsTimer=setTimeout(function(){rsView("idle");},4000);
+  }else{
+    b.textContent=st==="done"?"リセットしました":"通算・出た回数をリセット";b.classList.remove("armed");b.removeAttribute("data-armed");
+    if(st==="done")rsTimer=setTimeout(function(){rsView("idle");},1800);
+  }
+}
+$("rs").addEventListener("click",function(){
+  if(this.getAttribute("data-armed")!=="1"){sfx("tap");rsView("armed");return;}
+  if(Date.now()-rsAt<450)return;
+  total=0;sset("pjskTotal","0");
+  cntWrite({c:Object.create(null)});
+  renderCount();refreshTimes();sfx("tap");rsView("done");
 });
 document.querySelectorAll(".nav a").forEach(function(a){
   a.addEventListener("click",function(){sfx("tap");});
@@ -299,9 +423,83 @@ document.querySelectorAll(".size").forEach(function(b){
     pickSet();
   });
 });
+/* ---- 背景の三角形(枠線だけ・色はランダム・まばらにゆっくり動く) ----
+   キャラクターの色(背景)が主役のままになるよう、線は細く、やや透明にしています(透明度は 0.4〜0.6 くらい)。
+   色は、色相はランダム。明るさと透明度は「背景の上で見える濃さの差」が毎回ほぼ同じ(控えめ・でも消えない)になるよう計算します
+   (暗い背景では明るい線、明るい背景では濃い線)。引くたび(背景の色が変わるたび)に、色はランダムに入れ替わります。
+   大きさは、少しの大きいものと、たくさんの小さいもの。一部は少しだけぼかして、奥行きを出します。
+   位置は、候補を何か所か出して、いまある三角形から一番遠い所を選ぶ方法で、偏らないようにしています。 */
+var triEls=[],TRI_ANIM=["triA","triB","triC","triD"];
+function rnd(a,b){return a+Math.random()*(b-a);}
+function hueDist(a,b){var d=Math.abs(a-b)%360;return d>180?360-d:d;}
+function hslOf(h){
+  var r=parseInt(h.substr(1,2),16)/255,g=parseInt(h.substr(3,2),16)/255,b=parseInt(h.substr(5,2),16)/255;
+  var mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn,H=0,S=0,L=(mx+mn)/2;
+  if(d>0){
+    S=d/(1-Math.abs(2*L-1));
+    if(mx===r)H=((g-b)/d+(g<b?6:0))*60;else if(mx===g)H=((b-r)/d+2)*60;else H=((r-g)/d+4)*60;
+  }
+  return [H,S,L];
+}
+/* 色相(0〜360)・彩度・明るさ(0〜100)から "#rrggbb" */
+function hslHex(h,s,l){
+  s/=100;l/=100;
+  var a=s*Math.min(l,1-l);
+  function f(n){var k=(n+h/30)%12,c=l-a*Math.max(-1,Math.min(k-3,9-k,1));return ("0"+Math.round(255*c).toString(16)).slice(-2);}
+  return "#"+f(0)+f(8)+f(4);
+}
+/* 色相と彩度を決めたとき、lum()(theme() と同じ「見た目の明るさ」)が target になる明るさ(0〜100) */
+function findL(h,s,target){
+  var lo=4,hi=98,i,m;
+  for(i=0;i<10;i++){m=(lo+hi)/2;if(lum(hslHex(h,s,m))<target)lo=m;else hi=m;}
+  return (lo+hi)/2;
+}
+function triInit(){
+  var box=$("bgtri");
+  if(!box||triEls.length)return;
+  var W=Math.max(320,window.innerWidth||0),H=Math.max(480,window.innerHeight||0);
+  var N=Math.max(11,Math.min(16,Math.round(W*H/45000))),pts=[],i,k,NS="http://www.w3.org/2000/svg";
+  for(i=0;i<N;i++){
+    var best=null,bd=-1,dur=rnd(45,90),big=Math.random()<.3;
+    for(k=0;k<8;k++){
+      var x=rnd(.03,.97),y=rnd(.02,.98),md=1e12;
+      pts.forEach(function(q){var dx=(x-q[0])*W,dy=(y-q[1])*H;md=Math.min(md,dx*dx+dy*dy);});
+      if(md>bd){bd=md;best=[x,y];}
+    }
+    pts.push(best);
+    var sp=document.createElement("span"),sv=document.createElementNS(NS,"svg"),pg=document.createElementNS(NS,"polygon");
+    sp.style.left=(best[0]*100).toFixed(1)+"%";
+    sp.style.top=(best[1]*100).toFixed(1)+"%";
+    sp.style.width=sp.style.height=(big?rnd(20,32):rnd(7,16)).toFixed(1)+"vmin";
+    sp.style.animationName=TRI_ANIM[Math.floor(Math.random()*TRI_ANIM.length)];
+    sp.style.animationDuration=dur.toFixed(0)+"s";
+    sp.style.animationDelay="-"+rnd(0,dur).toFixed(1)+"s";
+    sv.setAttribute("viewBox","0 0 100 100");
+    sv.setAttribute("aria-hidden","true");
+    sv.style.transform="rotate("+Math.round(rnd(0,360))+"deg)";
+    if(Math.random()<.4)sv.style.filter="blur("+rnd(.7,1.6).toFixed(1)+"px)";
+    pg.setAttribute("points",rnd(4,14).toFixed(1)+",90 "+rnd(38,62).toFixed(1)+","+rnd(6,16).toFixed(1)+" "+rnd(86,96).toFixed(1)+",90");
+    pg.setAttribute("vector-effect","non-scaling-stroke");
+    if(big)pg.style.strokeWidth="2.6";
+    sv.appendChild(pg);sp.appendChild(sv);box.appendChild(sp);triEls.push(sp);
+  }
+}
+/* 色: 色相はランダム(背景に色がついているときは、背景の色相から離す)。明るさ・透明度は上の説明のとおり */
+function triTint(bg){
+  if(!triEls.length)return;
+  var hs=hslOf(bg),bp=lum(bg),dark=bp<=0.62;
+  triEls.forEach(function(t){
+    var h,k=0;
+    do{h=Math.random()*360;k++;}while(hs[1]>0.25&&hueDist(h,hs[0])<28&&k<8);
+    var d=rnd(.17,.30)*(bp<.3?1+.5*(1-bp/.3):1),a=rnd(.4,.6),op=dark?bp+d/a:bp-d/a;
+    if(op>.98||op<.02){op=op>.5?.98:.02;a=Math.max(.25,Math.min(.85,d/Math.abs(op-bp)));}
+    t.style.setProperty("--tc","hsla("+Math.round(h)+",80%,"+findL(h,80,op).toFixed(1)+"%,"+a.toFixed(2)+")");
+  });
+}
 window.addEventListener("hashchange",route);
 renderSnd();
 renderCount();
+triInit();
 route();
 </script>
 <script type="module">
