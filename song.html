@@ -32,26 +32,18 @@ main{
 }
 body.pair main{max-width:1040px;justify-content:flex-start}
 section{display:flex;flex-direction:column}
-/* 上の段: 1段目=右上に「接続人数」、2段目=右寄せで「効果音」→「もう一回引く」(一番右)、3段目=左に「あそぶ！」(押すと「ひとりで遊ぶ」「ペアで遊ぶ」が出る。あとで別のグループを同じ段に並べられる) */
+/* 上の段: 1段目=右上に「接続人数」、2段目=右寄せで「効果音」→「もう一回引く」(一番右)、3段目=左に2つのタブ「キャラであそぶ！」「楽曲であそぶ！」(「キャラであそぶ！」を押すと、その下の段に「ひとりで遊ぶ」「ペアで遊ぶ」が出る。「楽曲であそぶ！」は押すとすぐ楽曲の画面になる) */
 .top{display:flex;flex-direction:column;gap:10px;margin:0 0 22px}
 .nav{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .opts{display:flex;flex-wrap:wrap;gap:8px}
-/* 「あそぶ！」の横の予告「楽曲ガチャ実装予定！」: 文字を見せるだけ(押せない・タブでも止まらない・機能は入れていない)。点線の枠・はねる「♪」・ときどき光が走る、で気になる見た目にする。
-   「あそぶ！」を開いているあいだは隠す(選択肢が同じ段に出るため)。動きを減らす設定のときは止める */
-.soon{position:relative;overflow:hidden;display:inline-flex;align-items:center;gap:.35em;padding:.32em .95em;border:2px dashed currentColor;border-radius:999px;
-  color:var(--fg);font-weight:700;font-size:clamp(11px,3.3vw,13px);line-height:1.25;white-space:nowrap;pointer-events:none;-webkit-user-select:none;user-select:none}
-.soon::before{content:"\266A";display:inline-block;animation:soonBob 1.8s ease-in-out infinite}
-.soon::after{content:"";position:absolute;top:0;bottom:0;left:0;width:45%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.6),transparent);transform:translateX(-130%);animation:soonShine 3.6s ease-in-out infinite}
-.grpbtn[aria-expanded="true"]~.soon{display:none}
-@keyframes soonBob{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-.18em) rotate(-14deg)}}
-@keyframes soonShine{0%,60%{transform:translateX(-130%)}100%{transform:translateX(330%)}}
-@media (prefers-reduced-motion:reduce){.soon::before,.soon::after{animation:none}}
-.size{
+/* 「キャラであそぶ！」を開くと、「ひとりで遊ぶ」「ペアで遊ぶ」は2つのタブの下(2段目)に左から並ぶ。画面の幅が変わっても、いつも同じ並び(HTML の並びは 「キャラであそぶ！」→選択肢→「楽曲であそぶ！」だが、見た目は order で選択肢を最後にしている) */
+.nav .opts{order:3;flex:0 0 100%}
+.size,.mvb{
   font:inherit;font-weight:700;font-size:15px;color:var(--fg);background:transparent;
   border:2px solid var(--fg);border-radius:999px;padding:7px 16px;text-decoration:none;cursor:pointer;
 }
-.size[aria-pressed="true"]{background:var(--fg);color:var(--bg)}
-/* ボタンの形: 「あそぶ！」「ひとりで遊ぶ」「ペアで遊ぶ」「もう一回引く」「効果音」は、左右がとがった六角形(三角・四角・丸ではない形)。
+.size[aria-pressed="true"],.mvb[aria-pressed="true"]{background:var(--fg);color:var(--bg)}
+/* ボタンの形: 「キャラであそぶ！」「ひとりで遊ぶ」「ペアで遊ぶ」「もう一回引く」「効果音」は、左右がとがった六角形(三角・四角・丸ではない形)。
    形そのもの(塗りつぶし=六角形 / 枠だけ=六角形の輪)は、ボタンの後ろに敷く ::before が受け持ちます。文字・押せる範囲・並び方は今までどおりです。
    --tip=左右のとがりの深さ(文字の大きさに比例) --bw=枠線の太さ(枠だけのとき)。--shape が塗りつぶし(--hex)か枠だけ(--ring)かを決めます。
    上の「もう一回引く」の下の影は、1段下にずらした六角形(::after)です */
@@ -71,9 +63,9 @@ section{display:flex;flex-direction:column}
   background:var(--fg);-webkit-clip-path:var(--shape);clip-path:var(--shape);
 }
 .grpbtn,.nav a,.snd{font-size:clamp(12px,3.6vw,15px);padding:calc(.47em + var(--bw)) calc(var(--tip) + .5em);white-space:nowrap}
-/* 枠だけのとき: 開いている「あそぶ！」・いま遊んでいない方の「ひとりで遊ぶ」「ペアで遊ぶ」・OFF のときの「効果音」(文字は --fg)。それ以外は塗りつぶし(文字は --bg) */
-.grpbtn[aria-expanded="true"],.nav a:not([aria-current="page"]),.snd:not([aria-pressed="true"]){color:var(--fg);--shape:var(--ring)}
-/* 「あそぶ！」: 閉じているときは塗りつぶし・開いているときは枠だけ(開いたときに塗りつぶしなのは、いま遊んでいる方だけ)。右の小さな「v」は開閉の目印 */
+/* 枠だけのとき: 開いている「キャラであそぶ！」・いま楽曲で遊んでいるときの「キャラであそぶ！」(aria-current=false)・いま遊んでいない方の「ひとりで遊ぶ」「ペアで遊ぶ」「楽曲であそぶ！」・OFF のときの「効果音」(文字は --fg)。それ以外は塗りつぶし(文字は --bg) */
+.grpbtn[aria-expanded="true"],.grpbtn[aria-current="false"],.nav a:not([aria-current="page"]),.snd:not([aria-pressed="true"]){color:var(--fg);--shape:var(--ring)}
+/* 「キャラであそぶ！」: いまキャラで遊んでいて閉じているときは塗りつぶし・開いているとき(と、いま楽曲で遊んでいるとき)は枠だけ(開いたときに塗りつぶしなのは、いま遊んでいる方だけ)。右の小さな「v」は開閉の目印 */
 .grpbtn{display:inline-flex;align-items:center}
 .grpbtn::after{content:"";width:.42em;height:.42em;margin-left:.6em;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:translateY(-.16em) rotate(45deg);transition:transform .2s}
 .grpbtn[aria-expanded="true"]::after{transform:translateY(.1em) rotate(-135deg)}
@@ -83,6 +75,13 @@ section{display:flex;flex-direction:column}
 .sizes{display:flex;flex-wrap:wrap;gap:8px}
 /* 人数のボタンが5つ(2〜6人)になったので、幅379px以下の狭いスマホでは、少し細くして1段に収める(380px以上は今までの大きさのまま) */
 @media (max-width:379px){.sizes{gap:6px}.size{padding:7px 11px}}
+/* 楽曲の画面の絞り込み(MVの種類): 『すべて』『3DMV』『2DMV』『原曲MV』の4つが、どの幅でも1段に同じ幅で並ぶ。押したものだけ塗りつぶし(人数のボタンと同じ見た目) */
+.mvwrap{margin:0 0 20px}
+.mvl{margin:0 0 7px;font-size:13px;font-weight:700;opacity:.9}
+.mvf{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;max-width:440px}
+.mvb{min-width:0;font-size:clamp(12px,3.6vw,15px);padding:8px 2px;text-align:center;white-space:nowrap}
+.mvb:disabled{opacity:.4;cursor:default}
+@media (max-width:359px){.mvf{gap:6px}}
 .controls{display:flex;flex-wrap:wrap;align-items:center;gap:14px 20px;margin:0 0 30px}
 .controls .btn{margin:0;align-self:center}
 .card{
@@ -104,9 +103,9 @@ h1{font-size:clamp(34px,10.5vw,60px);line-height:1.15;margin:28px 0 6px}
 .mem p{margin:0;font-size:15px}
 .mem p.u{font-weight:700;margin-top:2px;color:var(--uc,var(--tc,inherit))}
 .btn{align-self:flex-start;margin-top:26px;font-size:17px;--tip:.75em;padding:12px calc(var(--tip) + .8em)}
-.nav a:focus-visible,.grpbtn:focus-visible,.size:focus-visible,.snd:focus-visible,.btn:focus-visible,.rs:focus-visible,.drawtop:focus-visible{outline:3px solid var(--fg);outline-offset:3px}
+.nav a:focus-visible,.grpbtn:focus-visible,.size:focus-visible,.mvb:focus-visible,.snd:focus-visible,.btn:focus-visible,.rs:focus-visible,.drawtop:focus-visible{outline:3px solid var(--fg);outline-offset:3px}
 .tools{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px}
-/* 右上の「接続人数」(1段目)と「効果音」「もう一回引く」(2段目)は、スマホの細い画面でも収まるよう、文字の大きさを画面の幅に合わせて12〜15pxで変える。「あそぶ！」の段も同じ大きさ */
+/* 右上の「接続人数」(1段目)と「効果音」「もう一回引く」(2段目)は、スマホの細い画面でも収まるよう、文字の大きさを画面の幅に合わせて12〜15pxで変える。「キャラであそぶ！」の段も同じ大きさ */
 .tools{row-gap:6px}
 .tools .live{flex:0 0 100%;text-align:right;font-size:clamp(12px,3.6vw,15px)}
 .drawtop{font-size:clamp(12px,3.6vw,15px);padding:calc(9px + var(--bw)) calc(var(--tip) + .55em);touch-action:manipulation;white-space:nowrap}
@@ -128,7 +127,7 @@ h1{font-size:clamp(34px,10.5vw,60px);line-height:1.15;margin:28px 0 6px}
 .rs.armed{color:var(--bg);background:var(--fg);opacity:1}
 .live{font-weight:700;font-size:15px;white-space:nowrap;transition:opacity .25s}
 .live.stale{opacity:.55}
-.btn,.size,.snd,.nav a,.grpbtn,.drawtop{touch-action:manipulation}
+.btn,.size,.mvb,.snd,.nav a,.grpbtn,.drawtop{touch-action:manipulation}
 .promo{margin:22px 0 0;font-weight:700;font-size:15px;line-height:1.7}
 .promo a{color:inherit;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px;word-break:break-all}
 /* 最新の動画(YouTube公式の埋め込み)。横長 16:9 のまま画面の幅に合わせる(読み込み前から高さが決まっているので、あとから下がずれない) */
@@ -203,12 +202,12 @@ h1{font-size:clamp(34px,10.5vw,60px);line-height:1.15;margin:28px 0 6px}
       <button class="drawtop" id="again-top" type="button">もう一回引く</button>
     </span>
     <nav class="nav" aria-label="モード切り替え">
-      <button class="grpbtn" id="play-btn" type="button" aria-expanded="false" aria-controls="play-opts">あそぶ！</button>
+      <button class="grpbtn" id="play-btn" type="button" aria-expanded="false" aria-controls="play-opts" aria-current="true">キャラであそぶ！</button>
       <span class="opts" id="play-opts" hidden>
         <a id="nav-single" href="#single">ひとりで遊ぶ</a>
         <a id="nav-pair" href="#pair">ペアで遊ぶ</a>
-        <a id="nav-song" href="#song">楽曲で遊ぶ</a>
       </span>
+      <a id="nav-song" href="#song">楽曲であそぶ！</a>
     </nav>
   </div>
   <section id="v-single">
@@ -234,6 +233,15 @@ h1{font-size:clamp(34px,10.5vw,60px);line-height:1.15;margin:28px 0 6px}
   </section>
   <section id="v-song" hidden>
     <p class="sstatus" id="s-status" role="status" hidden><span id="s-msg"></span><button class="retry" id="s-retry" type="button" hidden>もう一度読み込む</button></p>
+    <div class="mvwrap" id="s-filter" hidden>
+      <p class="mvl" id="s-filter-l">MVで絞り込む</p>
+      <div class="mvf" role="group" aria-labelledby="s-filter-l">
+        <button class="mvb" type="button" data-mv="" aria-pressed="true">すべて</button>
+        <button class="mvb" type="button" data-mv="mv" aria-pressed="false">3DMV</button>
+        <button class="mvb" type="button" data-mv="mv_2d" aria-pressed="false">2DMV</button>
+        <button class="mvb" type="button" data-mv="original" aria-pressed="false">原曲MV</button>
+      </div>
+    </div>
     <div class="song-main" id="s-main" hidden>
       <figure class="jk" id="s-jk"><img id="s-img" alt="" decoding="async"><span class="ph" aria-hidden="true">♪</span></figure>
       <div class="song-info">
@@ -388,15 +396,15 @@ var TAG_UNIT={vocaloid:UNITS[0],light_music_club:UNITS[1],idol:UNITS[2],street:U
 var SONGBG="#33AAEE";
 var DBG=/[?&]debug=1(&|$)/.test(location.search);
 var JKONLY=/[?&]jk=only(&|$)/.test(location.search); /* 確認用: URLの末尾に ?jk=only を付けると、ジャケット画像のある曲だけから引きます(画像が無ければ全曲) */
-var songs=[],songTags={},songCats=null,songState="idle",lastSong=-1,curSong=null;
+var songs=[],songTags={},songCats=null,songState="idle",lastSong=-1,curSong=null,mvFilter="";
 var jkList=null,jkTok=0; /* jkList: jackets/list.json の中身(読めなければ null) */
-var sd={data:"-",n:"-",tags:"-",mv:"-",jl:"-",jk:"-"};
+var sd={data:"-",n:"-",tags:"-",mv:"-",jl:"-",jk:"-",ck:"-"};
 function sayS(k,v){
   sd[k]=v;
   if(!DBG)return;
   var d=$("song-debug");
   d.hidden=false;
-  d.textContent="song | データ:"+sd.data+" 曲数:"+sd.n+" ユニット:"+sd.tags+" MV:"+sd.mv+" ジャケット一覧:"+sd.jl+" この曲:"+sd.jk;
+  d.textContent="song | データ:"+sd.data+" 曲数:"+sd.n+" ユニット:"+sd.tags+" MV:"+sd.mv+" ジャケット一覧:"+sd.jl+" この曲:"+sd.jk+" 確認日:"+sd.ck;
 }
 function errText(e){return String((e&&(e.message||e.code))||e);}
 function hostOf(u){return u.replace(/^https:\/\/([^\/]+)\/.*$/,"$1");}
@@ -418,18 +426,53 @@ function str(x){x=typeof x==="string"?x.trim():"";return /^[-－―]*$/.test(x)?
    241 アサガオの散る頃に / 290 どんな結末がお望みだい？ / 674 MASTER高難易度楽曲メドレー / 675 プロセカULTIMATE楽曲メドレー
    676 周年記念高難易度書き下ろし楽曲メドレー / 707 さいたま2000 / 708 幽玄ノ乱 / 709 初音ミクの消失−劇場版− */
 var NOT_IN_GAME=[241,290,674,675,676,707,708,709];
+/* ---- 新曲の確認(リーク対策) ----
+   公開データ(Sekai-World)は、ゲームのデータを読み取ったものなので、まだ発表されていない曲(リーク)や、ゲームでは遊べない曲が混じることがあります。
+   そこで、公開日を過ぎた曲でも、『公式サイトやゲームで確認できた日(確認日)』より新しい曲は、確認するまでガチャに出しません。
+   確認日は、このページと同じ場所の song-confirmed.json の confirmedUntil(日本時間の日付。例 "2026-11-27")に書きます。
+   読めない・形が違うときは、下の CONFIRMED_DEFAULT を使います(読めないときほど、少ない曲=安全な側に倒します)。
+   exclude には、確認の結果ガチャに出さないと決めた曲の番号(id)を書けます(上の NOT_IN_GAME に足されます)。 */
+var CONFIRMED_DEFAULT="2026-11-27",CONFIRMED_FILE="song-confirmed.json",held=0;
+/* "2026-11-27" → その日が終わる時刻(日本時間の翌日0時)のミリ秒。日付の形でないもの・実在しない日付(2月30日など)は null */
+function dayEnd(x){
+  var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(typeof x==="string"?x.trim():""),y,mo,d,t;
+  if(!m)return null;
+  y=+m[1];mo=+m[2];d=+m[3];
+  if(y<2020||y>2100)return null;
+  t=new Date(Date.UTC(y,mo-1,d));
+  if(t.getUTCFullYear()!==y||t.getUTCMonth()!==mo-1||t.getUTCDate()!==d)return null;
+  return Date.UTC(y,mo-1,d+1)-9*3600000;
+}
+/* song-confirmed.json の中身 → {until: この時刻より前に公開された曲だけ出す, ex: 出さない曲の番号, text/from: 確認用の表示}。使える値だけ使う */
+function cleanConfirmed(j){
+  var r={until:dayEnd(CONFIRMED_DEFAULT),text:CONFIRMED_DEFAULT,ex:[],from:"内蔵の値"},u;
+  if(!j||typeof j!=="object"||Array.isArray(j))return r;
+  u=dayEnd(j.confirmedUntil);
+  if(u!==null){r.until=u;r.text=j.confirmedUntil.trim();r.from="ファイル";}
+  if(Array.isArray(j.exclude))j.exclude.forEach(function(x){
+    if(typeof x==="number"&&isFinite(x)&&x>=0&&x===Math.floor(x)&&r.ex.length<2000)r.ex.push(x);
+  });
+  return r;
+}
+/* song-confirmed.json(読めなくても動く: そのときは CONFIRMED_DEFAULT)。時間を区切って待つので、ここで止まることはない */
+function fetchConfirmed(){
+  return getJSON(CONFIRMED_FILE,4000).then(cleanConfirmed,function(){return cleanConfirmed(null);});
+}
 /* 外のデータは信用しすぎない: 必要な項目が正しい形のものだけ使う・まだ公開前の曲は除く・画像の名前は英数字だけ
    同じ曲が2件入っているとき(曲名・作詞・作曲・編曲がすべて同じ。例: 「初音ミクの激唱」の通常版 id131 とフルサイズ版 id388)は、
    1曲が2曲ぶんの確率で出ないように、id が小さいほうの1件だけ使います(作者の情報がまったく無い曲は、同じ曲と決められないので重ねません) */
-function cleanSongs(j){
+function cleanSongs(j,cf){
   var out=[],seen={},at=Object.create(null),now=Date.now();
+  cf=cf||cleanConfirmed(null);
+  held=0;
   if(!Array.isArray(j))return out;
   j.forEach(function(m){
     if(!m||typeof m!=="object")return;
     var t=typeof m.title==="string"?m.title.trim():"",b=m.assetbundleName;
     if(typeof m.id!=="number"||!t||typeof b!=="string"||!/^[A-Za-z0-9_-]{1,80}$/.test(b))return;
     var d=typeof m.publishedAt==="number"?m.publishedAt:0;
-    if(d>now||seen[m.id]||NOT_IN_GAME.indexOf(m.id)>=0)return;
+    if(d>now||seen[m.id]||NOT_IN_GAME.indexOf(m.id)>=0||cf.ex.indexOf(m.id)>=0)return;
+    if(d>=cf.until){held++;return;}   /* 公開日は過ぎているが、確認日より新しい曲 = 公式で確認するまで出さない */
     seen[m.id]=1;
     var s={id:m.id,t:t,l:str(m.lyricist),c:str(m.composer),a:str(m.arranger),b:b,d:d,v:catList(m.categories)};
     if(s.l||s.c||s.a){
@@ -470,16 +513,16 @@ function catMap(j){
   });
   return m;
 }
-function fetchSongs(i,errs){
+function fetchSongs(i,errs,kp){
   if(i>=DATA_BASE.length)return Promise.reject(errs);
   var b=DATA_BASE[i];
-  return getJSON(b+"musics.json",15000).then(function(j){
-    var list=cleanSongs(j);
+  return Promise.all([getJSON(b+"musics.json",15000),kp]).then(function(r){
+    var list=cleanSongs(r[0],r[1]);
     if(list.length<50)throw new Error("曲数が少なすぎます("+list.length+")");
-    return {list:list,host:hostOf(b)};
+    return {list:list,host:hostOf(b),cf:r[1],held:held};
   }).catch(function(e){
     errs.push(hostOf(b)+" "+errText(e));
-    return fetchSongs(i+1,errs);
+    return fetchSongs(i+1,errs,kp);
   });
 }
 /* ユニットの情報(なくても動く) */
@@ -545,8 +588,7 @@ function showUnits(s){
 }
 /* MVの行: 「MV：3DMV」「MV：2DMV・3DMV」「MV：なし」。動画が1つでもあれば、その種類だけを 原曲MV → 2DMV → 3DMV の順で出す */
 function mvText(s){
-  var c=(s.v||[]).slice(),t=songCats&&songCats[s.id];
-  if(t)t.forEach(function(x){if(c.indexOf(x)<0)c.push(x);});
+  var c=songMvList(s);
   if(!c.length)return "";
   var n=MV_SHOW.filter(function(p){return c.indexOf(p[0])>=0;}).map(function(p){return p[1];});
   return "MV："+(n.length?n.join("・"):"なし");
@@ -555,6 +597,12 @@ function showMv(s){
   var t=mvText(s),e=$("s-mv");
   e.textContent=t;
   e.hidden=!t;
+}
+/* この曲のMVの種類(original / mv_2d / mv / image)。曲の一覧に直接入っている分と、musicCategories.json の表の分を合わせたもの(MVの行と絞り込みの両方で使う) */
+function songMvList(s){
+  var c=(s.v||[]).slice(),t=songCats&&songCats[s.id];
+  if(t)t.forEach(function(x){if(c.indexOf(x)<0)c.push(x);});
+  return c;
 }
 /* ---- ジャケット(jackets フォルダ) ----
    画像は『束(たば)』のファイルに10枚ずつ入れてあります(jackets/b000.json, b001.json, …)。GitHub の画面からは1回に100ファイルまでしか上げられないため、
@@ -671,20 +719,59 @@ function showSong(s){
   showUnits(s);
   loadJacket(s);
 }
-function poolText(){return "全"+songs.length.toLocaleString("ja-JP")+"曲からランダムに引いています。";}
-function pickSong(){
-  if(songState!=="ready"||!songs.length)return;
-  var pool=null,n,i;
+/* ---- MVの種類での絞り込み ----
+   mvFilter: ""=すべて / "mv"=3DMV / "mv_2d"=2DMV / "original"=原曲MV。選んだ種類のMVが『ある』曲だけから引きます(2DMVも3DMVもある曲は、どちらを選んでも対象)。
+   MVの情報が1曲も届いていないとき(読み込めなかったとき)は、絞り込みのボタンごと隠します(届いたら出ます)。 */
+var MV_NAME={mv:"3DMV",mv_2d:"2DMV",original:"原曲MV"};
+/* 引く対象の曲(songs の番号の一覧)。null = 全曲 */
+function songPool(){
+  var pool=null,out;
   if(JKONLY&&jkList){
     pool=[];
     songs.forEach(function(s,k){if(jkIndex(s)>=0)pool.push(k);});
     if(!pool.length)pool=null;
   }
+  if(mvFilter){
+    out=[];
+    (pool||songs.map(function(s,k){return k;})).forEach(function(k){if(songMvList(songs[k]).indexOf(mvFilter)>=0)out.push(k);});
+    pool=out;
+  }
+  return pool;
+}
+function poolText(pool){
+  var n=pool?pool.length:songs.length;
+  if(mvFilter)return MV_NAME[mvFilter]+"がある"+n.toLocaleString("ja-JP")+"曲からランダムに引いています。";
+  if(JKONLY&&pool)return "ジャケット画像のある"+n.toLocaleString("ja-JP")+"曲からランダムに引いています。";
+  return "全"+songs.length.toLocaleString("ja-JP")+"曲からランダムに引いています。";
+}
+/* 絞り込みのボタンの表示: いま選んでいるもの(aria-pressed)・その種類の曲が1曲もないボタンは押せない・MVの情報が無い(曲が読み込めていない)ときは全体を隠す */
+function syncFilter(){
+  var has={mv:0,mv_2d:0,original:0},any=0;
+  if(songState==="ready")songs.forEach(function(s){songMvList(s).forEach(function(k){if(has.hasOwnProperty(k)){has[k]++;any++;}});});
+  $("s-filter").hidden=!any;
+  [].forEach.call(document.querySelectorAll(".mvb"),function(b){
+    var k=b.getAttribute("data-mv");
+    b.setAttribute("aria-pressed",k===mvFilter?"true":"false");
+    b.disabled=k!==""&&!has[k];
+  });
+}
+/* 種類を選ぶ。いま出ている曲が新しい条件に合わないときだけ、すぐ引き直す(引き直しは『出た回数』には数えない。タブの切り替えで出た曲と同じ扱い) */
+function setMv(k){
+  if(k===mvFilter||(k!==""&&!MV_NAME.hasOwnProperty(k)))return;
+  mvFilter=k;
+  syncFilter();
+  $("s-pool").textContent=poolText(songPool());
+  if(songState==="ready"&&mode==="song"&&k&&curSong&&songMvList(curSong).indexOf(k)<0)pickSong();
+}
+function pickSong(){
+  if(songState!=="ready"||!songs.length)return;
+  var pool=songPool(),n,i;
+  if(pool&&!pool.length){mvFilter="";syncFilter();pool=songPool();}   /* 条件に合う曲が1曲もないとき(ふつうは起きない)は『すべて』にもどす */
   n=pool?pool.length:songs.length;
   do{i=Math.floor(Math.random()*n);if(pool)i=pool[i];}while(i===lastSong&&n>1);
   lastSong=i;
   curSong=songs[i];
-  if(JKONLY)$("s-pool").textContent=pool?"ジャケット画像のある"+n.toLocaleString("ja-JP")+"曲からランダムに引いています。":poolText();
+  $("s-pool").textContent=poolText(pool);
   showSong(curSong);
   pop($("s-jk"));
 }
@@ -695,9 +782,10 @@ function loadSongs(){
   syncTop();
   $("s-main").hidden=true;
   $("s-pool").hidden=true;
-  sayS("data","読み込み中");sayS("tags","読み込み中");sayS("mv","読み込み中");
+  syncFilter();
+  sayS("data","読み込み中");sayS("tags","読み込み中");sayS("mv","読み込み中");sayS("ck","読み込み中");
   if(JACKET)sayS("jl","読み込み中");
-  var errs=[],tp=fetchTags(),cp=fetchCats(),jp=fetchJkList();
+  var errs=[],tp=fetchTags(),cp=fetchCats(),jp=fetchJkList(),kp=fetchConfirmed();
   tp.then(function(m){
     if(m){
       songTags=m;sayS("tags","OK");
@@ -707,6 +795,7 @@ function loadSongs(){
   cp.then(function(m){
     if(m){
       songCats=m;sayS("mv","OK("+Object.keys(m).length+"曲)");
+      if(songState==="ready"){syncFilter();$("s-pool").textContent=poolText(songPool());}
       if(songState==="ready"&&mode==="song"&&curSong)showMv(curSong);
     }else sayS("mv","なし");
   });
@@ -715,9 +804,10 @@ function loadSongs(){
     if(l)sayS("jl","OK(登録"+l.n+"枚)");
     if(songState==="ready"&&mode==="song"&&curSong)loadJacket(curSong);
   });
-  fetchSongs(0,errs).then(function(r){
+  fetchSongs(0,errs,kp).then(function(r){
     songs=r.list;
     sayS("data","OK("+r.host+")");sayS("n",songs.length);
+    sayS("ck",r.cf.text+"("+r.cf.from+")・確認待ち"+r.held+"曲");
     /* ユニット・MV・ジャケットの一覧も少しだけ待つ(間に合わなければ、届いたあとで反映) */
     return Promise.race([Promise.all([tp,cp,jp]),new Promise(function(ok){setTimeout(ok,2500);})]);
   }).then(function(){
@@ -725,10 +815,12 @@ function loadSongs(){
     songStatus("",false);
     $("again3").disabled=false;
     syncTop();
-    $("s-pool").textContent=poolText();
+    syncFilter();
+    $("s-pool").textContent=poolText(songPool());
     if(mode==="song")pickSong();
   },function(e){
     songState="error";
+    syncFilter();
     syncTop();
     sayS("data","失敗 "+(Array.isArray(e)?e.join(" / "):errText(e)));
     songStatus("楽曲データを読み込めませんでした。通信状況を確認して、もう一度お試しください。",true);
@@ -748,6 +840,7 @@ function route(){
   $("v-pair").hidden=mode!=="pair";
   $("v-song").hidden=mode!=="song";
   ["single","pair","song"].forEach(function(m){$("nav-"+m).setAttribute("aria-current",mode===m?"page":"false");});
+  $("play-btn").setAttribute("aria-current",mode==="song"?"false":"true");
   $("note-pair").hidden=mode!=="pair";
   document.querySelectorAll(".n-chara").forEach(function(e){e.hidden=mode==="song";});
   document.querySelectorAll(".n-song").forEach(function(e){e.hidden=mode!=="song";});
@@ -956,7 +1049,7 @@ $("rs").addEventListener("click",function(){
   sWrite(Object.create(null));
   renderCount();refreshTimes();sfx("tap");rsView("done");
 });
-/* 「あそぶ！」のグループ: 押すと「ひとりで遊ぶ」「ペアで遊ぶ」が出る。選んだとき・外をタップしたとき・Esc・タブが切り替わったときに閉じる */
+/* 「キャラであそぶ！」のグループ: 押すと「ひとりで遊ぶ」「ペアで遊ぶ」が出る。選んだとき・外をタップしたとき・Esc・タブが切り替わったときに閉じる。「楽曲であそぶ！」のタブは、押すとすぐ楽曲の画面になる(開いていたグループは閉じる) */
 function playOpen(on){
   $("play-btn").setAttribute("aria-expanded",on?"true":"false");
   $("play-opts").hidden=!on;
@@ -966,7 +1059,7 @@ $("play-btn").addEventListener("click",function(){
   playOpen($("play-opts").hidden);
 });
 document.querySelectorAll(".nav a").forEach(function(a){
-  a.addEventListener("click",function(){sfx("tap");playOpen(false);$("play-btn").focus();});
+  a.addEventListener("click",function(){sfx("tap");playOpen(false);if($("play-opts").contains(a))$("play-btn").focus();});
 });
 document.addEventListener("click",function(e){
   if(!$("play-opts").hidden&&!e.target.closest(".nav"))playOpen(false);
@@ -980,6 +1073,13 @@ document.querySelectorAll(".size").forEach(function(b){
     sfx("tap");
     document.querySelectorAll(".size").forEach(function(x){x.setAttribute("aria-pressed",x===b?"true":"false");});
     pickSet();
+  });
+});
+/* 楽曲の絞り込みのボタン(押した音は他のボタンと同じ) */
+document.querySelectorAll(".mvb").forEach(function(b){
+  b.addEventListener("click",function(){
+    sfx("tap");
+    setMv(b.getAttribute("data-mv"));
   });
 });
 /* ---- 背景の三角形(枠線だけ・色はランダム・まばらに、画面全体をゆっくり動く) ----
@@ -1111,7 +1211,8 @@ function triTint(bg){
    使える高さ = 画面の高さ(ブラウザの上下の帯が出ているときの高さ=100svh) − グリッドの上の端 − 下の余白(16px) − 行のすきま。
    それを行数で割り、文字の部分の高さを引いた残りが、画像の高さです。列の幅より大きくせず、小さくしすぎもしません(幅の最小は 56px)。
    列は2列。3人以上のときは3列も試して、画像が大きくなるほう(同じくらいなら2列)にします(5人・6人は2列だと3段になって収まりにくいため)。
-   引いたとき・画面の大きさが変わったとき・文字(フォント)が読み込まれたときに計算し直します。幅760px以上(パソコンなど)では何もしません。 */
+   引いたとき・画面の大きさが変わったとき・文字(フォント)が読み込まれたときに計算し直します。幅760px以上(パソコンなど)では何もしません。
+   「キャラであそぶ！」を開いているあいだ(2段目の分だけ下がっている)は計算せず、閉じたときにもう一度計算します。 */
 (function(){
   var g=$("grid"),q=0;
   if(!g)return;
@@ -1125,6 +1226,7 @@ function triTint(bg){
   function fit(){
     var ms=g.children,vh,p=$("vhp"),c,w,best=2,bw=-99999;
     if(mode!=="pair"||!ms.length||!window.matchMedia("(max-width:759px)").matches){g.style.removeProperty("--cw");g.style.removeProperty("--pc");return;}
+    if(!$("play-opts").hidden)return;
     vh=(p&&window.CSS&&CSS.supports&&CSS.supports("height","100svh"))?p.offsetHeight:0;
     if(!(vh>100))vh=window.innerHeight;
     for(c=2;c<=(ms.length>2?3:2);c++){
@@ -1136,6 +1238,7 @@ function triTint(bg){
   }
   function refit(){if(q)return;q=window.requestAnimationFrame?window.requestAnimationFrame(function(){q=0;fit();}):(fit(),0);}
   if(window.MutationObserver)new MutationObserver(function(){fit();}).observe(g,{childList:true});
+  if(window.MutationObserver)new MutationObserver(function(){refit();}).observe($("play-opts"),{attributes:true,attributeFilter:["hidden"]});
   window.addEventListener("resize",refit);
   window.addEventListener("orientationchange",refit);
   window.addEventListener("load",refit);
