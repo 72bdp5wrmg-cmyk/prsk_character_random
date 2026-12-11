@@ -71,6 +71,12 @@ button{font:inherit}
 .top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px}
 .live{font-weight:700;font-size:clamp(12px,3.6vw,15px);white-space:nowrap;padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.88);color:var(--ink);transition:opacity .25s}
 .live.stale{opacity:.6}
+.latest{margin:22px 0 0;max-width:560px;padding:14px;border-radius:18px;background:rgba(255,255,255,.88);color:var(--ink);box-shadow:0 2px 10px rgba(10,79,126,.2)}
+.latest h2{font-size:clamp(18px,5vw,22px);line-height:1.2;margin:0 0 10px}
+.yt{aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:rgba(0,0,0,.28);box-shadow:0 0 0 3px var(--edge)}
+.yt iframe{display:block;width:100%;height:100%;border:0}
+.latest .more{display:inline-block;margin-top:12px;font-weight:700;font-size:15px;color:#0a4f7e;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px}
+.latest .more:focus-visible{outline:4px solid var(--edge);outline-offset:3px}
 .back{align-self:flex-start;display:inline-block;min-height:44px;line-height:44px;padding:0 20px;border-radius:999px;background:#fff;color:#0a4f7e;font-size:14px;font-weight:700;text-decoration:none;box-shadow:0 2px 10px rgba(10,79,126,.28);-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 .back:focus-visible{outline:4px solid var(--edge);outline-offset:3px}
 .btn.go{font-weight:800;border-width:3px}
@@ -157,8 +163,14 @@ button{font:inherit}
     <div class="tray" id="tray" role="group" aria-label="まだ席が決まっていないキャラクター"></div>
   </section>
 
+  <div class="latest" id="latest">
+    <h2>最新の動画</h2>
+    <div class="yt"><iframe id="yt-frame" title="たけまるの最新動画(YouTube)" data-src="https://www.youtube-nocookie.com/embed/videoseries?list=UUye9ENf2ljDVO9iDVYuduXw" allow="encrypted-media; picture-in-picture; web-share; clipboard-write" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+    <a class="more" href="https://www.youtube.com/@take_maru/videos" target="_blank" rel="noopener noreferrer">チャンネル登録で応援お願いします</a>
+  </div>
+
   <noscript><p class="note">このページはJavaScriptをオンにすると使えます。</p></noscript>
-  <p class="note">このページは、結果や、入れたじぶんの画像や名前を、どこにも保存せず、送りません(画像はこの端末の中だけで使います)。「接続人数」を数えるため、このページを開いている間だけ、だれのものか分からない目印を1つ、データベースに置きます(閉じると消えます)。ページを開きなおすと最初からになります。<br>
+  <p class="note">このページは、結果や、入れたじぶんの画像や名前を、どこにも保存せず、送りません(画像はこの端末の中だけで使います)。「最新の動画」は、画面の近くまでスクロールしたときだけ、YouTube(Google)につながります。「接続人数」を数えるため、このページを開いている間だけ、だれのものか分からない目印を1つ、データベースに置きます(閉じると消えます)。ページを開きなおすと最初からになります。<br>
     ファンメイドの非公式ページです。 <a href="/privacy.html">プライバシーポリシー</a></p>
 <div id="live-debug" class="note" hidden></div>
 </main>
@@ -741,6 +753,21 @@ refresh();
       }catch(e){dsay("read","エラー(処理) "+why(e));hideN();}
     },function(e){dsay("read","エラー "+why(e));hideN();});
   }).catch(function(e){dsay("sdk","読み込み失敗 "+why(e));hideN();});
+})();
+
+/* ---- 最新の動画(YouTube) ----
+   キャラ・楽曲のページと同じ。チャンネルの「アップロード済み」の再生リストを、YouTube公式の埋め込み(プライバシー強化モード)で出します。
+   画面の近くまでスクロールされるまで読み込みません(下まで見ない人は、YouTube とは通信しません)。 */
+(function(){
+  var f=document.getElementById("yt-frame"),u=f&&f.getAttribute("data-src"),io;
+  if(!f||!u){return;}
+  function load(){if(!f.getAttribute("src")){f.setAttribute("src",u);}}
+  if(window.IntersectionObserver){
+    io=new IntersectionObserver(function(es){
+      if(es.some(function(e){return e.isIntersecting;})){load();io.disconnect();}
+    },{rootMargin:"300px 0px"});
+    io.observe(f.parentNode);
+  }else{load();}
 })();
 </script>
 </body>
