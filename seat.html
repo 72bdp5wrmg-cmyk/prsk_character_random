@@ -68,6 +68,9 @@ button{font:inherit}
 }
 .btn:hover:not(:disabled){background:#fff}
 .btn:disabled{opacity:.5;cursor:default}
+.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px}
+.live{font-weight:700;font-size:clamp(12px,3.6vw,15px);white-space:nowrap;padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.88);color:var(--ink);transition:opacity .25s}
+.live.stale{opacity:.6}
 .back{align-self:flex-start;display:inline-block;min-height:44px;line-height:44px;padding:0 20px;border-radius:999px;background:#fff;color:#0a4f7e;font-size:14px;font-weight:700;text-decoration:none;box-shadow:0 2px 10px rgba(10,79,126,.28);-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 .back:focus-visible{outline:4px solid var(--edge);outline-offset:3px}
 .btn.go{font-weight:800;border-width:3px}
@@ -105,6 +108,7 @@ button{font:inherit}
 @media (forced-colors:active){
   body::before,#bgtri{display:none}
   .back{border:2px solid ButtonText}
+  .live{border:1px solid CanvasText}
   .namebox input{border:2px solid ButtonText}
   .seat,.ic,.btn,.tray,.lead,#status,.tip,.note{border:2px solid ButtonText}
 }
@@ -118,7 +122,10 @@ button{font:inherit}
 <body>
 <div id="bgtri" aria-hidden="true"></div>
 <main>
-  <a class="back" href="/">← タイトルへ戻る</a>
+  <div class="top">
+    <a class="back" href="/">← タイトルへ戻る</a>
+    <span class="live stale" id="live" title="いまこのページを開いている数">接続人数：<span id="c-live">-</span>人</span>
+  </div>
   <h1>座席くじ！</h1>
   <p class="lead"><span class="ph">下のキャラクターをえらぶと、</span><span class="ph">その子の席がくじで決まります。</span><br><span class="ph">矢印キーで動かして、</span><span class="ph">Enterで決めることもできます。</span></p>
 
@@ -151,8 +158,9 @@ button{font:inherit}
   </section>
 
   <noscript><p class="note">このページはJavaScriptをオンにすると使えます。</p></noscript>
-  <p class="note">このページは、結果や、入れたじぶんの画像や名前を、どこにも保存せず、送りません(画像はこの端末の中だけで使います)。ページを開きなおすと最初からになります。<br>
+  <p class="note">このページは、結果や、入れたじぶんの画像や名前を、どこにも保存せず、送りません(画像はこの端末の中だけで使います)。「接続人数」を数えるため、このページを開いている間だけ、だれのものか分からない目印を1つ、データベースに置きます(閉じると消えます)。ページを開きなおすと最初からになります。<br>
     ファンメイドの非公式ページです。 <a href="/privacy.html">プライバシーポリシー</a></p>
+<div id="live-debug" class="note" hidden></div>
 </main>
 
 <script>
@@ -675,6 +683,64 @@ $("undo").addEventListener("click",undo);
 $("reset").addEventListener("click",resetAll);
 triInit();triTint("#eef3fa");
 refresh();
+})();
+
+/* ---- 接続人数(Firebase Realtime Database) ----
+   キャラ・楽曲のページと同じ仕組み・同じ集計です。ページを開いて通信がつながっているあいだ、目印を1つ置きます(閉じると自動で消える)。
+   結果・名前・画像は送りません。通信できないときは、表示を隠すだけで、ほかの動きには影響しません。確認用: URLの末尾に ?debug=1 */
+(function(){
+  function $(id){return document.getElementById(id);}
+  var DB_URL="https://prsk-character-random-default-rtdb.asia-southeast1.firebasedatabase.app";
+  var SDK="https://www.gstatic.com/firebasejs/13.4.0/";
+  var dbg=/[?&]debug=1(&|$)/.test(location.search);
+  var st={sdk:"-",conn:"-",read:"-",write:"-",n:"-"};
+  var num=0,online=false,dead=false;
+  function dsay(k,v){
+    st[k]=v;
+    if(!dbg){return;}
+    var d=$("live-debug");d.hidden=false;
+    d.textContent="live | SDK:"+st.sdk+" 接続:"+st.conn+" 読込:"+st.read+" 書込:"+st.write+" 人数:"+st.n;
+  }
+  function paint(){
+    if(dead){return;}
+    var el=$("live");el.hidden=false;
+    el.classList.toggle("stale",!online);
+    $("c-live").textContent=num>0?num.toLocaleString("ja-JP"):"-";
+  }
+  function hideN(){dead=true;$("live").hidden=true;}
+  function why(e){return String((e&&(e.code||e.message))||e);}
+  function countOf(sn){
+    if(typeof sn.size==="number"){return sn.size;}
+    if(typeof sn.numChildren==="function"){return sn.numChildren();}
+    var n=0;sn.forEach(function(){n++;});return n;
+  }
+  var url=String(DB_URL).trim().replace(/\/+$/,"");
+  if(!/^https:\/\/[a-z0-9-]+(\.[a-z0-9-]+)*\.(firebaseio\.com|firebasedatabase\.app)$/i.test(url)){dsay("sdk","URLの形が違います");hideN();return;}
+  dsay("sdk","読み込み中");
+  Promise.all([import(SDK+"firebase-app.js"),import(SDK+"firebase-database.js")]).then(function(m){
+    dsay("sdk","OK");
+    var D=m[1],db=D.getDatabase(m[0].initializeApp({databaseURL:url}),url);
+    var conn=D.ref(db,".info/connected"),list=D.ref(db,"presence");
+    D.onValue(conn,function(sn){
+      online=sn.val()===true;
+      paint();
+      if(!online){dsay("conn","待機中");return;}
+      dsay("conn","OK");
+      var me=D.push(list);
+      D.onDisconnect(me).remove()
+        .then(function(){return D.set(me,true);})
+        .then(function(){dsay("write","OK");})
+        .catch(function(e){dsay("write","エラー "+why(e));});
+    });
+    D.onValue(list,function(sn){
+      try{
+        var n=countOf(sn);
+        num=Math.max(1,n);
+        dsay("read","OK");dsay("n",n);
+        paint();
+      }catch(e){dsay("read","エラー(処理) "+why(e));hideN();}
+    },function(e){dsay("read","エラー "+why(e));hideN();});
+  }).catch(function(e){dsay("sdk","読み込み失敗 "+why(e));hideN();});
 })();
 </script>
 </body>
