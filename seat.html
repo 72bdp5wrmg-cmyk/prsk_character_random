@@ -77,6 +77,9 @@ button{font:inherit}
 .yt iframe{display:block;width:100%;height:100%;border:0}
 .latest .more{display:inline-block;margin-top:12px;font-weight:700;font-size:15px;color:#0a4f7e;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px}
 .latest .more:focus-visible{outline:4px solid var(--edge);outline-offset:3px}
+.savebox{margin:14px 0 0;padding:14px;border-radius:18px;background:rgba(255,255,255,.92);color:var(--ink);box-shadow:0 2px 10px rgba(10,79,126,.2);text-align:center}
+.savebox img{display:block;margin:0 auto;max-width:100%;height:auto;border-radius:10px;box-shadow:0 0 0 3px var(--edge);-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto}
+.savehint{margin:10px 0;font-size:13px;line-height:1.6}
 .back{align-self:flex-start;display:inline-block;min-height:44px;line-height:44px;padding:0 20px;border-radius:999px;background:#fff;color:#0a4f7e;font-size:14px;font-weight:700;text-decoration:none;box-shadow:0 2px 10px rgba(10,79,126,.28);-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 .back:focus-visible{outline:4px solid var(--edge);outline-offset:3px}
 .btn.go{font-weight:800;border-width:3px}
@@ -149,6 +152,17 @@ button{font:inherit}
     <button type="button" class="btn" id="undo" disabled>ひとつ戻す</button>
     <button type="button" class="btn" id="reset" disabled>最初からやり直す</button>
   </div>
+  <div class="ctrl">
+    <button type="button" class="btn save" id="mkimg" disabled>席替えの結果を画像にする</button>
+  </div>
+  <section class="savebox" id="savebox" hidden aria-label="席替えの結果の画像">
+    <img id="saveimg" alt="席替えの結果の画像" width="540" height="730">
+    <p class="savehint" id="savehint">スマホは、画像を長押しして「写真に追加」(または「画像を保存」)でも保存できます。</p>
+    <div class="ctrl">
+      <button type="button" class="btn go" id="dlimg">保存する(写真・ダウンロード)</button>
+      <button type="button" class="btn" id="closeimg">とじる</button>
+    </div>
+  </section>
 
   <section>
     <h2>キャラクター(のこり <span id="left">27</span>人)</h2>
@@ -170,7 +184,7 @@ button{font:inherit}
   </div>
 
   <noscript><p class="note">このページはJavaScriptをオンにすると使えます。</p></noscript>
-  <p class="note">このページは、結果や、入れたじぶんの画像や名前を、どこにも保存せず、送りません(画像はこの端末の中だけで使います)。「最新の動画」は、画面の近くまでスクロールしたときだけ、YouTube(Google)につながります。「接続人数」を数えるため、このページを開いている間だけ、だれのものか分からない目印を1つ、データベースに置きます(閉じると消えます)。ページを開きなおすと最初からになります。<br>
+  <p class="note">このページは、結果や、入れたじぶんの画像や名前を、どこにも保存せず、送りません(画像はこの端末の中だけで使います)。「席替えの結果を画像にする」も、この端末の中だけで作ります(保存するのは、あなたが「保存する」を押したときだけです)。「最新の動画」は、画面の近くまでスクロールしたときだけ、YouTube(Google)につながります。「接続人数」を数えるため、このページを開いている間だけ、だれのものか分からない目印を1つ、データベースに置きます(閉じると消えます)。ページを開きなおすと最初からになります。<br>
     ファンメイドの非公式ページです。 <a href="/privacy.html">プライバシーポリシー</a></p>
 <div id="live-debug" class="note" hidden></div>
 </main>
@@ -273,6 +287,7 @@ function refresh(){
   $("left").textContent=String(left);
   $("all").disabled=busy||left===0;
   $("undo").disabled=busy||history.length===0;
+  $("mkimg").disabled=busy||history.length===0;
   $("reset").disabled=busy||history.length===0;
   doneMsg.hidden=left!==0;
   for(var i=0;i<N;i++){icBtns[i].disabled=busy;}
@@ -281,6 +296,7 @@ function say(t){$("status").textContent=t;}
 
 /* 席の見た目を、seatIcon(どの席に誰がいるか)に合わせて描きなおす */
 function paintSeat(s){
+  hideImage();
   var el=seatEls[s],im=el.querySelector("img"),i=seatIcon[s];
   if(im){el.removeChild(im);}
   if(i<0){
@@ -354,6 +370,99 @@ function drawAll(){
   say("のこり"+ics.length+"人の席を、まとめて決めました！ 全員の席が決まりました。入れかえもできます。");
   $("undo").focus();
 }
+/* ---- 席替えの結果を、画像(PNG)にして保存する ----
+   いまの席のようすを、この端末の中だけで絵に描きます(どこにも送りません)。
+   「保存する」: スマホは共有の画面(「画像を保存」で写真に入る)、パソコンはダウンロード。どちらも使えないときは、画像の長押しで保存できます。 */
+var imgUrl="",imgBlob=null;
+function fitText(c,t,maxW,px,wt){
+  var f=px;
+  for(;f>11;f-=1){c.font=wt+" "+f+"px "+FONT;if(c.measureText(t).width<=maxW){break;}}
+  return f;
+}
+function rr(c,x,y,w,h,r){
+  c.beginPath();c.moveTo(x+r,y);c.lineTo(x+w-r,y);c.quadraticCurveTo(x+w,y,x+w,y+r);c.lineTo(x+w,y+h-r);
+  c.quadraticCurveTo(x+w,y+h,x+w-r,y+h);c.lineTo(x+r,y+h);c.quadraticCurveTo(x,y+h,x,y+h-r);c.lineTo(x,y+r);c.quadraticCurveTo(x,y,x+r,y);c.closePath();
+}
+var FONT='"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic",Meiryo,sans-serif';
+function drawChart(){
+  var W=1080,CW=176,CH=150,GX=20,GY=40,M=60;
+  var top=150,boardY=top+10,frontY=boardY+110,gridY=frontY+CH+60;
+  var H=gridY+5*CH+4*GY+120;
+  var cv=document.createElement("canvas");cv.width=W;cv.height=H;
+  var c=cv.getContext("2d");
+  var g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,"#dbeeff");g.addColorStop(1,"#f4f9ff");
+  c.fillStyle=g;c.fillRect(0,0,W,H);
+  c.textAlign="center";c.textBaseline="middle";
+  c.fillStyle="#0a4f7e";c.font="800 64px "+FONT;c.fillText("席替え結果",W/2,80);
+  c.font="500 26px "+FONT;c.fillStyle="#3a6a8c";c.fillText("プロセカ 勝手に席替え",W/2,128);
+  rr(c,W/2-300,boardY,600,64,14);c.fillStyle="#2f5d50";c.fill();c.lineWidth=6;c.strokeStyle="#9a7b4f";c.stroke();
+  c.fillStyle="#fff";c.font="700 30px "+FONT;c.fillText("黒板(前)",W/2,boardY+33);
+  function desk(x,y,s){
+    var ic=seatIcon[s];
+    c.save();c.shadowColor="rgba(0,0,0,.28)";c.shadowBlur=10;c.shadowOffsetY=6;
+    rr(c,x,y,CW,CH,14);c.fillStyle=ic>=0?"#ffffff":"rgba(255,255,255,.7)";c.fill();c.restore();
+    rr(c,x,y,CW,CH,14);c.lineWidth=4;c.strokeStyle="#5d5b7a";c.stroke();
+    c.save();rr(c,x,y,CW,CH,14);c.clip();c.fillStyle="#d3cfe8";c.fillRect(x,y+CH-44,CW,44);c.restore();
+    c.fillStyle="#5d5b7a";c.font="700 20px "+FONT;c.textAlign="left";c.fillText(String(s+1),x+12,y+20);c.textAlign="center";
+    if(ic<0){c.fillStyle="#8a98ab";c.font="700 34px "+FONT;c.fillText("空き",x+CW/2,y+52);return;}
+    var im=seatEls[s].querySelector("img"),cx=x+CW/2,cy=y+56,r=44;
+    c.save();c.beginPath();c.arc(cx,cy,r,0,Math.PI*2);c.closePath();c.clip();
+    if(ic===SELF&&!selfSrc){c.fillStyle="#cfe8ff";c.fillRect(cx-r,cy-r,r*2,r*2);c.fillStyle="#0a4f7e";c.font="800 46px "+FONT;c.fillText(Array.from(ICON_NAMES[SELF])[0],cx,cy+2);}
+    else if(im){try{c.drawImage(im,cx-r,cy-r,r*2,r*2);}catch(e){c.fillStyle="#cfe8ff";c.fillRect(cx-r,cy-r,r*2,r*2);}}
+    c.restore();
+    c.beginPath();c.arc(cx,cy,r,0,Math.PI*2);c.lineWidth=4;c.strokeStyle="#fff";c.stroke();
+    c.beginPath();c.arc(cx,cy,r+2,0,Math.PI*2);c.lineWidth=2;c.strokeStyle="rgba(10,79,126,.55)";c.stroke();
+    var nm=ICON_NAMES[ic];
+    var f=fitText(c,nm,CW-14,24,"700");c.font="700 "+f+"px "+FONT;c.fillStyle="#1e2a44";c.fillText(nm,x+CW/2,y+CH-22);
+  }
+  var fw=2*CW+GX,fx=(W-fw)/2;
+  desk(fx,frontY,0);desk(fx+CW+GX,frontY,1);
+  for(var i=0;i<25;i++){
+    var col=i%5,row=Math.floor(i/5);
+    desk(M+col*(CW+GX),gridY+row*(CH+GY),2+i);
+  }
+  c.fillStyle="#3a6a8c";c.font="500 24px "+FONT;c.fillText("72bdp5wrmg-cmyk.github.io  /  ファンメイド・非公式",W/2,H-56);
+  return cv;
+}
+function showImage(){
+  var cv=drawChart();
+  cv.toBlob(function(b){
+    if(!b){say("画像を作れませんでした。もう一度お試しください。");return;}
+    if(imgUrl){URL.revokeObjectURL(imgUrl);}
+    imgBlob=b;imgUrl=URL.createObjectURL(b);
+    var im=$("saveimg");im.src=imgUrl;im.width=cv.width/2;im.height=cv.height/2;
+    $("savebox").hidden=false;
+    say("席替えの結果の画像を作りました。「保存する」を押してください。");
+    $("dlimg").focus();
+  },"image/png");
+}
+function saveImage(){
+  if(!imgBlob){return;}
+  var name="席替え結果.png";
+  var file=null;
+  try{file=new File([imgBlob],name,{type:"image/png"});}catch(e){file=null;}
+  if(file&&navigator.canShare&&navigator.share&&navigator.canShare({files:[file]})){
+    navigator.share({files:[file],title:"席替え結果"}).then(function(){say("画像を保存(共有)しました。");}).catch(function(e){
+      if(e&&e.name==="AbortError"){say("保存をやめました。");return;}
+      downloadImage(name);
+    });
+    return;
+  }
+  downloadImage(name);
+}
+function downloadImage(name){
+  var a=document.createElement("a");a.href=imgUrl;a.download=name;a.rel="noopener";a.hidden=true;
+  document.body.appendChild(a);a.click();document.body.removeChild(a);
+  say("画像をダウンロードしました。保存先(写真・ダウンロード)を確認してください。画像の長押しでも保存できます。");
+}
+$("mkimg").addEventListener("click",showImage);
+$("dlimg").addEventListener("click",saveImage);
+function hideImage(){
+  if($("savebox").hidden){return;}
+  $("savebox").hidden=true;$("saveimg").removeAttribute("src");
+  if(imgUrl){URL.revokeObjectURL(imgUrl);imgUrl="";imgBlob=null;}
+}
+$("closeimg").addEventListener("click",function(){hideImage();$("mkimg").focus();});
 function undo(){
   if(busy||history.length===0){return;}
   clearReset();
@@ -644,6 +753,7 @@ function cleanName(v){
 function setSelfName(v){
   var nm=cleanName(v);
   if(nm===ICON_NAMES[SELF]){return nm;}
+  hideImage();
   ICON_NAMES[SELF]=nm;
   icBtns[SELF].setAttribute("aria-label",nm);
   var l=document.querySelectorAll('img[data-ic="'+SELF+'"]');
@@ -659,6 +769,7 @@ $("selfname").addEventListener("input",function(){setSelfName(this.value);});
 $("selfname").addEventListener("blur",function(){this.value=setSelfName(this.value);});
 $("selfname").addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();this.blur();}});
 function setSelf(d){
+  hideImage();
   selfSrc=d;
   var l=document.querySelectorAll('img[data-ic="'+SELF+'"]');
   for(var k=0;k<l.length;k++){l[k].src=d;}
