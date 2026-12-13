@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>座席くじ！</title>
-<meta name="description" content="キャラクターをえらぶと、その子の席がくじで決まる座席表あそび。前に2席とうしろ5×5の合計27席。じぶんを入れない26席(前2+縦4×横6)や、バーチャルシンガーを除いた20席(VS無し・縦5×横4)の遊び方もあります。">
+<meta name="description" content="キャラクターをえらぶと、その子の席がくじで決まる座席表あそび。前に2席とうしろ5×5の合計27席。じぶんを入れない26席(前2+縦4×横6)や、バーチャルシンガーを除いた20席(VS無し・縦5×横4)、除いた20人とじぶんの21席(前3+横6×縦3)の遊び方もあります。">
 <style>
 /* 色: 背景は明るいイラストなので、文字は濃い青(--ink)。読みやすいよう、説明や結果は白い半透明の板にのせる */
 :root{
@@ -38,6 +38,7 @@ h2{margin:0 0 8px;font-size:16px;color:var(--ink);text-shadow:0 0 6px #fff,0 0 1
 .front{display:flex;justify-content:center;gap:8px}
 .front .seat{width:calc((100% - (var(--cols,5) - 1)*8px)/var(--cols,5))}
 .mode{display:flex;justify-content:center;flex-wrap:wrap;gap:8px}
+.mode .btn{padding:8px 10px;font-size:14px}
 .btn[aria-pressed="true"],.btn[aria-pressed="true"]:hover:not(:disabled){background:var(--edge);color:#fff}
 .grid{display:grid;grid-template-columns:repeat(var(--cols,5),1fr);gap:8px 8px;row-gap:14px}
 .seat{
@@ -141,6 +142,18 @@ button{font:inherit}
 .eval .evtog{min-height:36px;padding:4px 14px;font-size:13px;margin:4px 0 6px;background:#2a2a2a;color:#ececec;border-color:#6b8bd6}
 .eval .evtog:hover:not(:disabled){background:#363636}
 .eval .fine{margin:14px 0 0;font-size:12px;color:#a9a9a9}
+.eval .my-lead{margin:8px 0 0;font-size:15px;color:#ececec}
+.eval .mymap-top{margin:14px 0 4px;text-align:center;font-size:12px;letter-spacing:.08em;color:#9a9a9a}
+.eval .mymap{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;max-width:380px;margin:0 auto}
+.eval .mc{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0;min-height:96px;padding:6px 4px;border-radius:12px;background:#262626;text-align:center;line-height:1.3}
+.eval .mc img{display:block;width:44px;height:44px;border-radius:50%;object-fit:cover;background:#fff}
+.eval .mc .mn{font-size:12px;color:#ececec;word-break:break-all}
+.eval .mc .md{font-size:11px;color:#a9a9a9}
+.eval .mc.me{background:#3a3220;box-shadow:inset 0 0 0 2px #cfa35a}
+.eval .mc.me .md{color:#e6c88a;font-weight:700}
+.eval .mc.none{background:transparent;box-shadow:inset 0 0 0 1px #444}
+.eval .mc.none .mn{font-size:11px;color:#8a8a8a}
+@media (forced-colors:active){.eval .mc{border:2px solid CanvasText}}
 @media (forced-colors:active){.eval,.eval .track,.eval .sg{border:2px solid CanvasText}}
 .sr{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none}
 .tray .done{margin:4px 0;font-size:14px}
@@ -183,6 +196,7 @@ button{font:inherit}
   <div class="mode" role="group" aria-label="あそび方">
     <button type="button" class="btn" id="mode27" aria-pressed="true">じぶんも入る(27人)</button>
     <button type="button" class="btn" id="mode26" aria-pressed="false">じぶんは入れない(26人)</button>
+    <button type="button" class="btn" id="mode21" aria-pressed="false">VS無し(じぶんも入る)</button>
     <button type="button" class="btn" id="mode20" aria-pressed="false">VS無し</button>
   </div>
 
@@ -208,9 +222,11 @@ button{font:inherit}
       <input type="text" id="clsname" maxlength="12" value="2年B組" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done">
     </label>
     <button type="button" class="btn go" id="mkeval" disabled>クラスを評価する</button>
+    <button type="button" class="btn go" id="mkmyseat" disabled hidden>じぶんの席を分析する</button>
   </div>
-  <p class="tip" id="evalhint">全員の席が決まると、クラスや席の並びを評価できます(学力・団結力・騒がしさ・危険度など14項目)。</p>
+  <p class="tip" id="evalhint">全員の席が決まると、クラスや席の並びを評価できます(学力・団結力・騒がしさ・危険度など14項目)。<span id="myseathint">「じぶんの席を分析する」では、じぶんの席で何が起こるのか・大変なことなどが分かります。</span></p>
   <section class="eval" id="evalbox" tabindex="-1" hidden aria-label="クラス分析表"></section>
+  <section class="eval" id="myseatbox" tabindex="-1" hidden aria-label="じぶんの席の分析"></section>
 
   <section class="savebox" id="savebox" hidden aria-label="席替えの結果の画像">
     <img id="saveimg" alt="席替えの結果の画像" width="540" height="730">
@@ -229,7 +245,7 @@ button{font:inherit}
       <label class="namebox" for="selfname">じぶんの名前
         <input type="text" id="selfname" maxlength="10" value="じぶん" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done">
       </label>
-      <span class="hint">いちばん最後の27人目に使う画像と名前です(名前は10文字まで)。</span>
+      <span class="hint" id="selfhint">いちばん最後の27人目に使う画像と名前です(名前は10文字まで)。</span>
     </div>
     <div class="tray" id="tray" role="group" aria-label="まだ席が決まっていないキャラクター"></div>
   </section>
@@ -750,10 +766,447 @@ return {
 /*CE-END*/
 </script>
 <script>
+/*SS-BEGIN*/
+/* じぶんの席の分析(座席くじ)。DOMに触らない計算だけの部品(classeval.js の CE を使う)。
+   じぶんが入る遊び方(「じぶんも入る」27席=前2席+5×5 / 「VS無し(じぶんも入る)」21席=前3席+横6×縦3)で、じぶんの席のまわり(前後左右・斜め)にだれがいるかから、
+   席のあだ名・6項目のランク(SS〜F)・「その席で何が起こるのか？」「その席で大変なこと」「その席のいいところ」「この席での過ごし方のコツ」を作る。
+   数値や人物の説明は、このページ用のファンメイドの「遊びの設定」で、公式のものではない。送信・保存はしない。 */
+var SS = (function (CE) {
+"use strict";
+var TR = CE.TR, UNIT = CE.UNIT, SELF = 26;
+var ST = 0, SP = 1, LO = 2, CA = 3, MI = 4, QU = 5, UN = 6, EV = 7, BO = 8, PO = 9;
+
+/* ---------- 方向(席の図は、黒板が上。じぶんから見て、前・後ろ・左・右) ---------- */
+var DIRN = { fl: "左前の席", fc: "前の席", fr: "右前の席", ml: "左となり", mr: "右となり", bl: "左うしろの席", bc: "後ろの席", br: "右うしろの席" };
+var DIRORDER = ["fl", "fc", "fr", "ml", "mr", "bl", "bc", "br"];
+function dirP(d) { return DIRN[d] + "の"; }
+
+/* ---------- キャラクターごとの文章と、場面の強さ(0〜100) ----------
+   talk=となりに座ると起こること / hard=大変なこと / good=いいところ。ev・hd・gd は、それぞれの場面の強さ。
+   順番は ICON_NAMES と同じ(0〜25)。文は「…が、〜。」「…は、〜。」の〜に入るので、前後どの方向にいても通じる書きかたにしてある。 */
+var KIT = [
+  /* 0 草薙寧々 */ { ev: 40, hd: 40, gd: 55, talk: "人見知りなのに、ホラーの話になると目を輝かせて、小声でたくさん話してくれます", hard: "話しかけてほしそうなのに自分からは言い出せず、静かな時間が続きがちです", good: "物静かで、そばにいても気をつかわなくてすみます" },
+  /* 1 鳳えむ */ { ev: 90, hd: 85, gd: 70, talk: "元気いっぱいに話しかけてきて、気づけば一緒に笑わされています", hard: "声も動きも大きくて、授業中でも盛り上がりに巻きこまれそうです", good: "いつも明るくて、落ちこんだ日でも笑顔にしてくれます" },
+  /* 2 花里みのり */ { ev: 60, hd: 30, gd: 75, talk: "前向きに声をかけてくれて、つられてやる気が出てきます", hard: "何ごとにも全力で、ペースに合わせるのに少し体力がいります", good: "困っているとすぐ気づいて、いっしょにがんばってくれます" },
+  /* 3 桐谷遥 */ { ev: 45, hd: 30, gd: 65, talk: "落ち着いた声で話しかけてくれて、ときどき天然なひとことで場をなごませます", hard: "人気者なので、まわりに他のクラスの子が集まってきて、なんだか落ち着きません", good: "おだやかで、そばにいると気持ちが安定します" },
+  /* 4 朝比奈まふゆ */ { ev: 35, hd: 60, gd: 65, talk: "成績優秀で、わからないところを聞くとていねいに教えてくれます", hard: "どこか近寄りがたい雰囲気があって、気軽には話しかけにくいです", good: "しっかりしていて、そばにいると背すじが伸びます" },
+  /* 5 暁山瑞希 */ { ev: 75, hd: 55, gd: 70, talk: "おしゃれやはやりの話をふってきて、ノリよく盛り上げてくれます", hard: "マイペースで、急にいたずらっぽい提案をして巻きこんできます", good: "だれとでも話せて、場の空気をやわらかくしてくれます" },
+  /* 6 天馬司 */ { ev: 85, hd: 80, gd: 60, talk: "堂々とした大きな声で、自分のスター計画を語ってくれます", hard: "声がとても大きくて、授業中でも耳に飛びこんできます", good: "頼りがいがあって、行事ではぐいぐい引っぱってくれます" },
+  /* 7 神代類 */ { ev: 95, hd: 90, gd: 55, talk: "ふしぎな発明や演出のアイデアを見せてきて、いつのまにか実験の助手にされています", hard: "ときどきドッキリや仕かけを試してきて、気が抜けません", good: "発想がユニークで、いっしょにいると退屈しません" },
+  /* 8 天馬咲希 */ { ev: 75, hd: 60, gd: 75, talk: "明るく元気に話しかけてくれて、休み時間は笑い声が絶えません", hard: "おしゃべりが止まらなくて、授業中もつい返事をしてしまいそうです", good: "ひとなつっこくて、すぐ仲よくなれます" },
+  /* 9 星乃一歌 */ { ev: 30, hd: 30, gd: 70, talk: "やさしい声で話しかけてくれて、ゆったりした時間が流れます", hard: "ひかえめで、こちらから話しかけないと会話が始まりません", good: "おだやかで、そばにいると安心できます" },
+  /* 10 小豆沢こはね */ { ev: 40, hd: 30, gd: 70, talk: "ひかえめだけど、歌の話になると目を輝かせて話してくれます", hard: "遠慮がちで、こちらから話題をふらないと静かなままです", good: "素直でやさしくて、いっしょにいると心がなごみます" },
+  /* 11 白石杏 */ { ev: 65, hd: 35, gd: 80, talk: "さっぱりした姉御肌で、気さくに話しかけてくれます", hard: "体育のノリで、急に勝負をふってくることがあります", good: "面倒見がよくて、困ったときにいちばん頼れます" },
+  /* 12 東雲彰人 */ { ev: 65, hd: 55, gd: 55, talk: "負けず嫌いで、ちょっとしたことでも勝負をしかけてきます", hard: "対抗心が強くて、勝負につきあわされて休み時間が忙しくなります", good: "ストイックで、いっしょにいると自分もがんばりたくなります" },
+  /* 13 青柳冬弥 */ { ev: 45, hd: 40, gd: 75, talk: "まじめに授業を受けながら、ときどき天然なひとことで場をなごませます", hard: "まじめすぎて冗談が通じず、会話がちょっと空回りします", good: "成績優秀で、わからない問題を聞くと的確に教えてくれます" },
+  /* 14 KAITO */ { ev: 40, hd: 30, gd: 70, talk: "アイスの話をしながら、のんびりと話を聞いてくれます", hard: "アイスの話になると止まらず、つい長話になりがちです", good: "やさしいお兄さんタイプで、悩みごとも聞いてくれます" },
+  /* 15 巡音ルカ */ { ev: 35, hd: 35, gd: 70, talk: "大人っぽい落ち着いた声で、そっと声をかけてくれます", hard: "落ち着きすぎていて、ときどき何を考えているかわかりません", good: "頼りになるお姉さんタイプで、相談にも乗ってくれます" },
+  /* 16 東雲絵名 */ { ev: 55, hd: 45, gd: 50, talk: "描きかけのイラストを見せてきて、感想を聞かれます", hard: "感想をとても気にするので、返事にちょっと気をつかいます", good: "絵がうまくて、授業のノートにかわいいイラストを描いてくれます" },
+  /* 17 宵崎奏 */ { ev: 40, hd: 55, gd: 60, talk: "ふだんはとても静かだけど、音楽の話になると目が覚めたように語りはじめます", hard: "寝不足でうとうとしていて、起こすべきか迷ってしまいます", good: "静かで、となりにいると勉強がはかどります" },
+  /* 18 鏡音リン */ { ev: 90, hd: 85, gd: 55, talk: "背中をつついたり消しゴムを隠したり、いたずらでちょっかいをかけてきます", hard: "元気がありあまっていて、授業中もちょっかいがとまりません", good: "ノリがよくて、いっしょにいると毎日がお祭りです" },
+  /* 19 桃井愛莉 */ { ev: 70, hd: 55, gd: 60, talk: "おしゃれやメイクの話で盛り上がり、いつのまにか流行を教えられています", hard: "自分のペースに巻きこむ力が強くて、話の主導権をにぎられがちです", good: "華やかで頼れるリーダー気質で、いっしょにいると自信がわきます" },
+  /* 20 望月穂波 */ { ev: 45, hd: 20, gd: 90, talk: "さりげなくプリントを回してくれたり、忘れ物を気づかってくれたりします", hard: "世話焼きなので、気をつかわれすぎて照れくさくなります", good: "面倒見がよくて、困ったときにまっ先に助けてくれます" },
+  /* 21 日野森志歩 */ { ev: 40, hd: 40, gd: 65, talk: "口数は少ないけれど、ここぞというときにずばっと的確なひとことをくれます", hard: "ぶっきらぼうに聞こえることがあって、最初はちょっとドキッとします", good: "さっぱりしていて、頼りになる相談相手です" },
+  /* 22 MEIKO */ { ev: 55, hd: 40, gd: 80, talk: "頼れるお姉さん的な存在で、話しかけると何でも聞いてくれます", hard: "姉御肌が強くて、おせっかいを焼かれて断れません", good: "さっぱりした性格で、困ったときに真っ先に助けてくれます" },
+  /* 23 鏡音レン */ { ev: 70, hd: 65, gd: 55, talk: "元気いっぱいで、休み時間は外へ遊びに誘ってきます", hard: "体力がありあまっていて、遊びにつきあうとぐったりします", good: "運動が得意で、体育の時間に頼りになります" },
+  /* 24 日野森雫 */ { ev: 50, hd: 30, gd: 65, talk: "おっとりした口調で、ときどき不思議なことを言って場をなごませます", hard: "おっとりしすぎて、話の途中で話題がどこかへ飛んでいきます", good: "ほんわかしていて、となりにいると心がなごみます" },
+  /* 25 初音ミク */ { ev: 75, hd: 65, gd: 70, talk: "いつも楽しそうに歌を口ずさんで、気づけば一緒に歌っています", hard: "歌い出すと止まらなくて、静かにしたい授業中に困ります", good: "みんなに愛される人気者で、いっしょにいると明るい気分になります" }
+];
+
+/* ---------- 席の位置 ---------- */
+function posInfo(lay, s) {
+  var front = lay.front, cols = lay.cols, rows = lay.rows, p = { s: s, no: s + 1 }, k;
+  if (s < front) {
+    p.kind = "front"; p.r = -1; p.c = s;
+    p.where = front === 3 ? "一番前の" + ["左", "まん中", "右"][s] : (front === 2 ? "一番前の" + (s === 0 ? "左" : "右") : "一番前の席");
+  } else {
+    k = s - front; p.r = Math.floor(k / cols); p.c = k % cols;
+    p.where = "前から" + (p.r + 1) + "列目・左から" + (p.c + 1) + "番目";
+    p.kind = p.r === 0 ? "row0" : (p.r === rows - 1 ? "last" : "mid");
+  }
+  p.edge = s >= front && (p.c === 0 || p.c === cols - 1);
+  p.center = s >= front && cols % 2 === 1 && p.c === (cols - 1) / 2;
+  p.corner = p.edge && (p.kind === "last" || p.kind === "row0");
+  return p;
+}
+
+/* ---------- まわりの子(CE の隣り合いの重み: 横1・前後0.75・前の席と1列目のずれ0.6・斜め0.45) ---------- */
+function nbInfo(arr, lay, s) {
+  var G = CE.geom(lay), a = G.nb[s], out = [], q, j, dy, dx, v, h;
+  for (q = 0; q < a.length; q++) {
+    j = a[q].j; dy = G.y[j] - G.y[s]; dx = G.x[j] - G.x[s];
+    v = dy < 0 ? "f" : (dy > 0 ? "b" : "m"); h = dx < -0.3 ? "l" : (dx > 0.3 ? "r" : "c");
+    out.push({ j: j, c: arr[j], w: a[q].w, dir: v + h });
+  }
+  return out;
+}
+
+/* ---------- 6項目の生の値(0〜100くらい)と、点数・ランク ---------- */
+function wavg(nb, f) { var sw = 0, sv = 0, i; for (i = 0; i < nb.length; i++) { sw += nb[i].w; sv += nb[i].w * f(TR[nb[i].c]); } return sw ? sv / sw : 0; }
+function wmax(nb, f) { var m = 0, i, v; for (i = 0; i < nb.length; i++) { v = f(TR[nb[i].c]) * (0.55 + 0.45 * nb[i].w); if (v > m) { m = v; } } return m; }
+function fLO(t) { return t[LO]; }
+function fU(t) { return 0.5 * t[MI] + 0.3 * t[UN] + 0.2 * t[QU]; }
+function fS(t) { return 0.6 * t[BO] + 0.25 * t[LO] + 0.15 * (100 - t[MI]); }
+function fP(t) { return 0.5 * t[ST] + 0.5 * t[CA]; }
+function fD(t) { return 0.5 * t[LO] + 0.3 * t[MI]; }
+function rawOf(nb, depth) {
+  var kind = 0, i;
+  for (i = 0; i < nb.length; i++) { if (nb[i].w >= 0.6 && TR[nb[i].c][BO] >= 75) { kind++; } }
+  return {
+    noise: (0.65 * wavg(nb, fLO) + 0.35 * wmax(nb, fLO)) * (0.92 + 0.16 * depth),
+    trouble: 0.5 * wavg(nb, fU) + 0.5 * wmax(nb, fU),
+    friend: wavg(nb, fS) + 4 * kind,
+    focus: wavg(nb, fP) - (wavg(nb, fD) + 0.2 * wmax(nb, fLO)) + 10 * (1 - depth),
+    eyes: 100 - 90 * depth + 0.15 * (wavg(nb, fLO) - 45)
+  };
+}
+/* mu・sd=ランダムな席の並び多数での生の値の平均とばらつき(調整用の値)。席の形(最前列の数/列の数/行の数)ごとに、別の表を持つ。
+   "2/5/5" = じぶんも入る(27席: 26人+じぶん) / "3/6/3" = VS無し(じぶんも入る)(21席: バーチャルシンガー6人を除いた20人+じぶん) */
+var T0 = 54, K0 = 20;
+var CALS = {
+  "2/5/5": {
+    noise: { mu: 56.726, sd: 11.878 }, trouble: { mu: 47.287, sd: 12.301 }, friend: { mu: 72.533, sd: 8.944 }, focus: { mu: 14.626, sd: 16.478 }, comfort: { mu: 50.776, sd: 8.753 }
+  },
+  "3/6/3": {
+    noise: { mu: 54.394, sd: 12.975 }, trouble: { mu: 47.315, sd: 13.443 }, friend: { mu: 69.569, sd: 9.422 }, focus: { mu: 18.024, sd: 17.301 }, comfort: { mu: 50.939, sd: 8.686 }
+  }
+};
+function calOf(lay) { return (lay && CALS[lay.front + "/" + lay.cols + "/" + lay.rows]) || null; }
+var KEYS = ["comfort", "focus", "noise", "friend", "trouble", "eyes"];
+function scoreFloat(v, c) { return CE.clamp(T0 + K0 * (v - c.mu) / c.sd, 0, 100); }
+function comfortRaw(f) { return 0.3 * f.friend + 0.25 * f.focus + 0.2 * (100 - f.trouble) + 0.15 * (100 - f.noise) + 0.1 * (100 - f.eyes); }
+function scoresOf(R, cal) {
+  var f = { noise: scoreFloat(R.noise, cal.noise), trouble: scoreFloat(R.trouble, cal.trouble), friend: scoreFloat(R.friend, cal.friend), focus: scoreFloat(R.focus, cal.focus), eyes: CE.clamp(R.eyes, 0, 100) };
+  f.comfort = scoreFloat(comfortRaw(f), cal.comfort);
+  var S = {}, i;
+  for (i = 0; i < KEYS.length; i++) { S[KEYS[i]] = Math.round(f[KEYS[i]]); }
+  return S;
+}
+
+var ITEMS = [
+  { key: "comfort", label: "居心地", desc: "その席での過ごしやすさの総合です。" },
+  { key: "focus", label: "集中しやすさ", desc: "授業や自習に集中しやすい度合い。" },
+  { key: "noise", label: "にぎやかさ", desc: "まわりの声や動きの多さ。" },
+  { key: "friend", label: "友だちのできやすさ", desc: "まわりの子と仲よくなりやすい度合い。" },
+  { key: "trouble", label: "巻き込まれ度", desc: "まわりの騒ぎやいたずらに巻き込まれやすい度合い。" },
+  { key: "eyes", label: "先生の目", desc: "先生に見られやすく、当てられやすい度合い。" }
+];
+/* 居心地への追い風・向かい風を、「項目」が○○こと、の形で言う。高い/低いの向きと強さは、その項目の点数そのもので決める(ランクの帯と同じ区切り。『標準』の帯の点を「高い」と言わないため) */
+var LEVEL = [[90, "とても高いこと"], [75, "高いこと"], [60, "やや高いこと"], [51, "少し高めなこと"], [45, "少し低めなこと"], [30, "やや低いこと"], [12, "低いこと"], [-1, "とても低いこと"]];
+function levelTxt(s) { var i; for (i = 0; i < LEVEL.length; i++) { if (s >= LEVEL[i][0]) { return LEVEL[i][1]; } } return LEVEL[LEVEL.length - 1][1]; }
+function dirTxt(k, s) { return "「" + labelOf(k) + "」が" + levelTxt(s); }
+function labelOf(k) { var i; for (i = 0; i < ITEMS.length; i++) { if (ITEMS[i].key === k) { return ITEMS[i].label; } } return k; }
+
+/* ---------- 文章の部品 ---------- */
+function h32(x) { x = x | 0; x = Math.imul(x ^ (x >>> 16), 0x45d9f3b); x = Math.imul(x ^ (x >>> 16), 0x45d9f3b); return (x ^ (x >>> 16)) >>> 0; }
+function pickBy(list, key) { return list[h32(key) % list.length]; }
+function nmOf(names, c) { return (names && names[c]) || ("キャラクター" + (c + 1)); }
+function whoOf(names, n) { return dirP(n.dir) + nmOf(names, n.c); }
+function listWho(names, list) { return list.map(function (n) { return whoOf(names, n); }).join("・"); }
+
+var BAND = {
+  comfort: ["友だちにも恵まれ、落ち着いて過ごしやすい、当たりの席です。", "いいところも大変なところもある、ふつうの居心地の席です。", "にぎやかさや気づかいが多く、ちょっとハードな席です。"],
+  focus: ["静かな子や勉強が得意な子が近くにいて、授業に集中しやすい席です。", "集中できる日もあれば、気が散る日もある、ふつうの席です。", "まわりが気になって、授業に集中するのがむずかしい席です。"],
+  noise: ["まわりの声が絶えない、とてもにぎやかな席です。", "にぎやかな時間と落ち着いた時間が、ほどよく混ざる席です。", "まわりがとても静かで、落ち着いた空気の席です。"],
+  friend: ["話しかけやすい子が近くにいて、すぐ友だちになれる席です。", "仲よくなるきっかけは、ふつうにある席です。", "まわりがひかえめで、自分から話しかけないと友だちができにくい席です。"],
+  trouble: ["いたずらや騒ぎが起きやすく、巻きこまれやすい席です。", "ときどき巻きこまれるものの、大ごとにはなりにくい席です。", "トラブルとは縁がうすく、のんびり過ごせる席です。"],
+  eyes: ["先生の目の前で、見られやすく当てられやすい席です。", "ほどよく見られているけれど、気になるほどではない席です。", "先生の目が届きにくく、のびのび過ごせる席です。"]
+};
+function bandOf(sc) { return sc >= 75 ? 0 : (sc >= 45 ? 1 : 2); }
+
+/* 席の位置のことば(前・1列目・うしろ・まん中・はし・まん中の列・すみっこ) */
+var POSLINE = {
+  front: { ev: "教卓のすぐ前の特別席です。先生から、プリント配りや黒板消しを頼まれることが多くなります。", hd: "先生とよく目が合うので、居眠りも、こっそりのおしゃべりもできません。", gd: "黒板がとても見やすく、先生の説明がいちばんよく聞こえます。" },
+  row0: { ev: "前のほうの席なので、授業で当てられる回数が少し多めになります。", hd: "先生の視界に入りやすく、気が抜けません。", gd: "黒板が見やすく、先生の話も聞き取りやすい席です。" },
+  last: { ev: "教室のうしろ側なので、みんなの様子がよく見わたせて、いろんな出来事を目撃します。", hd: "黒板が遠く、前の子の頭で見えにくいことがあります。配られるプリントも最後に回ってきます。", gd: "先生の目が届きにくく、のびのびと過ごせます。" },
+  mid: { ev: "教室のまん中あたりなので、前後左右のいろんな方向から声がかかります。", gd: "前でも後ろでもない、ほどよい距離感の席です。" },
+  edge: { hd: "はしの席なので、片側には話し相手がいません。", gd: "はしの席なので、話しかけられる方向が少なく、落ち着いて過ごせます。" },
+  center: { hd: "列のまん中で、前後左右にかこまれて逃げ場がありません。" },
+  corner: { gd: "すみっこなので、ひとりの時間をつくりやすい席です。" }
+};
+
+var EYESLINE = [
+  "いちばん前の席なので、先生と目が合わない日はありません。",
+  "前のほうの列なので、先生の視線がよく届きます。",
+  "まん中あたりの列で、先生の目はときどき届く程度です。",
+  "うしろ寄りの列なので、先生の目はあまり届きません。",
+  "いちばんうしろの列で、先生の目はほとんど届きません。"
+];
+
+var TIPS = [
+  { k: "tension", pr: 90, t: "気まずい空気を感じたら、ふたりのどちらにも同じように話しかけると、場がほぐれます。" },
+  { k: "noise", min: 70, pr: 80, t: "授業中に話しかけられたら、「あとでね」と小声で返して、休み時間にたっぷり話すのがコツです。" },
+  { k: "trouble", min: 70, pr: 78, t: "巻きこまれそうになったら、「それは先生に見つかるよ」と笑って止めるのが効きます。" },
+  { k: "eyes", min: 75, pr: 76, t: "先生の目の前なので、予習だけはしておくと、当てられても堂々としていられます。" },
+  { k: "friend", max: 40, pr: 70, t: "まわりがひかえめなので、自分から「おはよう」と声をかけると、ぐっと仲よくなれます。" },
+  { k: "focus", max: 30, pr: 66, t: "気が散りやすい席なので、ノートの色分けなど、手を動かす作業で集中を保つと楽になります。" },
+  { k: "comfort", max: 30, pr: 62, t: "ちょっと大変な席ですが、「ここで鍛えられる」と思うと、心がだいぶ軽くなります。" },
+  { k: "eyes", max: 28, pr: 60, t: "うしろの席でも、ノートはていねいに。黒板が見えにくいときは、早めに先生に伝えましょう。" },
+  { k: "focus", min: 72, pr: 58, t: "集中しやすい席なので、苦手な教科の勉強は、ここで一気に進めるのがおすすめです。" },
+  { k: "friend", min: 72, pr: 55, t: "話しかけやすい子が多いので、困ったときは遠慮せず声をかけて大丈夫です。" },
+  { k: "unit", pr: 50, t: "同じユニットの仲間が近くにいるので、そのユニットの話題をふってみると盛り上がります。" },
+  { k: "d1", pr: 10, t: "どの席でも、あいさつがいちばん。まずは「おはよう」から始めましょう。" },
+  { k: "d2", pr: 9, t: "席は変わっても、思い出はそこで作れます。この席ならではの楽しみを見つけてみましょう。" }
+];
+
+/* 席のあだ名(上から順に、あてはまる最初のもの) */
+var TITLES = [
+  { key: "lab", name: "実験台の特等席" },
+  { key: "prank", name: "いたずらの標的席" },
+  { key: "chaos", name: "カオスのど真ん中席" },
+  { key: "tension", name: "ぴりぴり板ばさみ席" },
+  { key: "tense", name: "先生の目の前・緊張席" },
+  { key: "chat", name: "おしゃべり最前線席" },
+  { key: "star", name: "人気者に囲まれた注目席" },
+  { key: "mates", name: "仲間に囲まれた安心席" },
+  { key: "quiet", name: "静かな優等生ゾーン" },
+  { key: "free", name: "うしろの自由席" },
+  { key: "alone", name: "ひとり時間の隠れ家席" },
+  { key: "hard", name: "ちょっとハードな試練席" },
+  { key: "balance", name: "ふつうが一番・バランス席" }
+];
+
+/* 目立つ項目がないときの、ひとこと(あだ名ごと) */
+var LEADFALL = {
+  lab: "実験のにおいがただよう、目が離せない席です。", prank: "いたずらの気配がただよう、気が抜けない席です。", chaos: "にぎやかさとハプニングが、同時にやってくる席です。",
+  tension: "ふたりの間で、ちょっと気をつかう席です。", tense: "先生の目の前で、いつも見られている席です。", chat: "おしゃべりが絶えない、にぎやかな席です。",
+  star: "人気者がそろった、華やかな席です。", mates: "仲間に囲まれた、安心感のある席です。", quiet: "静かに過ごしやすい、落ち着いた席です。",
+  free: "先生の目が届きにくい、のびのびした席です。", alone: "ひとりの時間を大切にできる、静かな席です。", hard: "ちょっと大変だけれど、きたえられる席です。",
+  balance: "とくに目立つところのない、バランスのよい席です。"
+};
+
+/* 点数が極端な項目の言いかた(a=「〜で、」の形 / b=「〜な席」の形) */
+var EXTREME = {
+  comfort: { hi: ["居心地がよく", "居心地のよい"], lo: ["ちょっとハードで", "ちょっとハードな"] },
+  focus: { hi: ["集中しやすく", "集中しやすい"], lo: ["集中するのがむずかしく", "集中するのがむずかしい"] },
+  noise: { hi: ["まわりがとてもにぎやかで", "まわりがとてもにぎやかな"], lo: ["まわりがとても静かで", "まわりがとても静かな"] },
+  friend: { hi: ["友だちができやすく", "友だちができやすい"], lo: ["ひとりの時間が多めで", "ひとりの時間が多めの"] },
+  trouble: { hi: ["何かと巻きこまれやすく", "何かと巻きこまれやすい"], lo: ["トラブルとは縁がうすく", "トラブルとは縁がうすい"] },
+  eyes: { hi: ["先生の目の前で", "先生の目の前の"], lo: ["先生の目が届きにくく", "先生の目が届きにくい"] }
+};
+
+/* まわりの子どうしの組(仲よし・同じユニット・ぎこちない・そろって声が大きい) */
+function nbPairs(nb) {
+  var out = { close: [], tension: [], loud: [] }, a, b, x, y, f, t;
+  for (a = 0; a < nb.length; a++) {
+    for (b = a + 1; b < nb.length; b++) {
+      x = nb[a]; y = nb[b]; f = CE.frOf(x.c, y.c); t = CE.tnOf(x.c, y.c);
+      if (t) { out.tension.push([x, y]); }
+      else if (f === 2) { out.close.push([x, y]); }
+      if (TR[x.c][LO] >= 65 && TR[y.c][LO] >= 65) { out.loud.push([x, y]); }
+    }
+  }
+  function strongest(list) { var best = null, i, v; for (i = 0; i < list.length; i++) { v = list[i][0].w * list[i][1].w; if (!best || v > best.v) { best = { v: v, p: list[i] }; } } return best ? best.p : null; }
+  return { close: strongest(out.close), tension: strongest(out.tension), loud: strongest(out.loud) };
+}
+function countOf(nb, f) { var k = 0, i; for (i = 0; i < nb.length; i++) { if (f(TR[nb[i].c], nb[i])) { k++; } } return k; }
+
+/* ---------- 分析 ---------- */
+function analyze(arr, lay, names) {
+  var G = CE.geom(lay), n = G.n, i, s, cal = calOf(lay);
+  if (!cal || !arr || arr.length !== n) { return null; }
+  var seen = {};
+  for (i = 0; i < n; i++) { if (!(Number.isInteger(arr[i]) && arr[i] >= 0 && arr[i] <= SELF) || seen[arr[i]]) { return null; } seen[arr[i]] = true; }
+  s = arr.indexOf(SELF);
+  if (s < 0) { return null; }
+  var nb = nbInfo(arr, lay, s), pos = posInfo(lay, s), depth = G.t[s];
+  var R = rawOf(nb, depth), S = scoresOf(R, cal);
+  var seed = h32(s * 1009 + nb.reduce(function (a, x) { return a + (x.c + 1) * (DIRORDER.indexOf(x.dir) + 3); }, 0));
+  var P = nbPairs(nb);
+
+  /* まわりの子の数え上げ */
+  var cLoud = countOf(nb, function (t) { return t[LO] >= 65; });
+  var cCalm = countOf(nb, function (t) { return t[CA] >= 65 && t[LO] <= 40; });
+  var cStudy = countOf(nb, function (t) { return t[ST] >= 75; });
+  var cPop = countOf(nb, function (t) { return t[PO] >= 85; });
+  var cMis = countOf(nb, function (t) { return t[MI] >= 50; });
+  var cKind = countOf(nb, function (t) { return t[BO] >= 85; });
+  var unitGroup = null, u, groups = {};
+  for (i = 0; i < nb.length; i++) { u = UNIT[nb[i].c]; if (u >= 0) { (groups[u] = groups[u] || []).push(nb[i]); } }
+  for (u in groups) { if (groups[u].length >= 2 && (!unitGroup || groups[u].length > unitGroup.length)) { unitGroup = groups[u]; } }
+
+  /* ---- あだ名 ---- */
+  var near = function (f) { var k; for (k = 0; k < nb.length; k++) { if (nb[k].w >= 1 && f(TR[nb[k].c], nb[k])) { return nb[k]; } } return null; };
+  var lab = near(function (t, x) { return x.c === 7; }), prank = near(function (t) { return t[MI] >= 65; });
+  var titleKey = "balance";
+  if (P.tension) { titleKey = "tension"; }
+  else if (lab) { titleKey = "lab"; }
+  else if (prank) { titleKey = "prank"; }
+  else if (S.trouble >= 70 && S.noise >= 65) { titleKey = "chaos"; }
+  else if (S.eyes >= 90) { titleKey = "tense"; }
+  else if (S.noise >= 70 && S.friend >= 55) { titleKey = "chat"; }
+  else if (cPop >= 3) { titleKey = "star"; }
+  else if (S.friend >= 75 || (unitGroup && S.friend >= 60 && S.trouble <= 55)) { titleKey = "mates"; }
+  else if (S.focus >= 75 && S.noise <= 45) { titleKey = "quiet"; }
+  else if (S.eyes <= 25 && S.comfort >= 50) { titleKey = "free"; }
+  else if (S.friend <= 45 && S.noise <= 50) { titleKey = "alone"; }
+  else if (S.comfort <= 42) { titleKey = "hard"; }
+  var title = ""; for (i = 0; i < TITLES.length; i++) { if (TITLES[i].key === titleKey) { title = TITLES[i].name; } }
+
+  /* ---- ひとこと ---- */
+  var ex = [];
+  KEYS.forEach(function (k) { var d = S[k] - 50; if (Math.abs(d) >= 22) { ex.push({ k: k, d: d }); } });
+  ex.sort(function (a, b) { return Math.abs(b.d) - Math.abs(a.d); });
+  var lead;
+  function phr(e, form) { return EXTREME[e.k][e.d > 0 ? "hi" : "lo"][form]; }
+  if (ex.length >= 2) { lead = phr(ex[0], 0) + "、" + phr(ex[1], 1) + "席です。"; }
+  else if (ex.length === 1) { lead = phr(ex[0], 1) + "席です。"; }
+  else { lead = LEADFALL[titleKey]; }
+
+  /* ---- 項目ごとの理由 ---- */
+  function top(f, k, asc) {
+    var a = nb.slice().sort(function (x, y) { return asc ? f(TR[x.c]) * x.w - f(TR[y.c]) * y.w : f(TR[y.c]) * y.w - f(TR[x.c]) * x.w; });
+    return a.slice(0, k);
+  }
+  var items = ITEMS.map(function (it) {
+    var sc = S[it.key], band = bandOf(sc), reason = [BAND[it.key][band]];
+    if (it.key === "comfort") {
+      var cs = [{ k: "friend", v: 0.3 * (S.friend - 50) }, { k: "focus", v: 0.25 * (S.focus - 50) }, { k: "trouble", v: -0.2 * (S.trouble - 50) }, { k: "noise", v: -0.15 * (S.noise - 50) }, { k: "eyes", v: -0.1 * (S.eyes - 50) }];
+      cs.sort(function (a, b) { return b.v - a.v; });
+      var up = cs[0], dn = cs[cs.length - 1], txt = [];
+      if (up.v >= 1.5) { txt.push("追い風は" + dirTxt(up.k, S[up.k])); }
+      if (dn.v <= -1.5) { txt.push("向かい風は" + dirTxt(dn.k, S[dn.k])); }
+      reason.push(txt.length ? txt.join("、") + "です。" : "追い風も向かい風も目立たず、どの項目もほどほどです。");
+    } else if (it.key === "focus") {
+      var help = top(fP, 2).filter(function (x) { return fP(TR[x.c]) >= 62 && fP(TR[x.c]) - 62 > fD(TR[x.c]) - 45; });
+      var dis = top(fD, 3).filter(function (x) { return fD(TR[x.c]) >= 45 && help.indexOf(x) < 0; }).slice(0, 2);
+      if (help.length) { reason.push("助けになりそうなのは" + listWho(names, help) + "です。"); }
+      if (dis.length) { reason.push("じゃまになりそうなのは" + listWho(names, dis) + "です。"); }
+      if (!help.length && !dis.length) { reason.push("勉強の助けになる子も、じゃまになる子も、近くにはあまりいません。"); }
+    } else if (it.key === "noise") {
+      var loud = top(fLO, 2).filter(function (x) { return TR[x.c][LO] >= 55; });
+      reason.push(loud.length ? "いちばん声が大きそうなのは" + listWho(names, loud) + "です。" : "声の大きい子は、近くにはいません。");
+    } else if (it.key === "friend") {
+      var fr = top(fS, 2).filter(function (x) { return fS(TR[x.c]) >= 60; });
+      reason.push(fr.length ? "話しかけやすそうなのは" + listWho(names, fr) + "です。" : "話しかけやすそうな子は、近くにあまりいません。");
+    } else if (it.key === "trouble") {
+      var tr = top(fU, 2).filter(function (x) { return fU(TR[x.c]) >= 40; });
+      reason.push(tr.length ? "巻きこんできそうなのは" + listWho(names, tr) + "です。" : "巻きこんできそうな子は、近くにいません。");
+    } else if (it.key === "eyes") {
+      reason.push(EYESLINE[depth <= 0 ? 0 : (depth <= 0.34 ? 1 : (depth <= 0.7 ? 2 : (depth < 1 ? 3 : 4)))]);
+    }
+    return { key: it.key, label: it.label, desc: it.desc, score: sc, rank: CE.rankOf(sc), rankWord: CE.rankWord(CE.rankOf(sc)), reason: reason };
+  });
+
+  /* ---- 場面の文章 ---- */
+  function scene(n, kind, salt) {
+    var nm = nmOf(names, n.c), t = KIT[n.c][kind], key = seed + n.c * 131 + DIRORDER.indexOf(n.dir) * 17 + salt;
+    return pickBy([dirP(n.dir) + nm + "が、" + t + "。", dirP(n.dir) + nm + "は、" + t + "。", DIRN[n.dir] + "にいる" + nm + "が、" + t + "。"], key);
+  }
+  function pickNb(field, min, k, exclude) {
+    var a = nb.filter(function (x) { return exclude.indexOf(x.j) < 0 && x.w * KIT[x.c][field] >= min; });
+    a.sort(function (x, y) { return y.w * KIT[y.c][field] - x.w * KIT[x.c][field] || x.j - y.j; });
+    return a.slice(0, k);
+  }
+  var hardNb = pickNb("hd", 28, 3, []);
+  var goodNb = pickNb("gd", 30, 2, hardNb.map(function (x) { return x.j; }));
+  var evNb = pickNb("ev", 0, 3, goodNb.map(function (x) { return x.j; }));
+  if (evNb.length < 3) {
+    var more = nb.filter(function (x) { return evNb.indexOf(x) < 0; }).sort(function (x, y) { return y.w * KIT[y.c].ev - x.w * KIT[x.c].ev || x.j - y.j; });
+    evNb = evNb.concat(more.slice(0, 3 - evNb.length));
+  }
+  function mk(textStr, pr, kind, who) { return { t: textStr, pr: pr, kind: kind, who: who }; }
+  var happen = [], hard = [], good = [];
+  evNb.forEach(function (x) { happen.push(mk(scene(x, "talk", 1), x.w * KIT[x.c].ev, "nb", [x.c])); });
+  hardNb.forEach(function (x) { hard.push(mk(scene(x, "hard", 2), x.w * KIT[x.c].hd, "nb", [x.c])); });
+  goodNb.forEach(function (x) { good.push(mk(scene(x, "good", 3), x.w * KIT[x.c].gd, "nb", [x.c])); });
+
+  /* まわりの子どうしの組・人数のことば */
+  var nm = function (x) { return whoOf(names, x); };
+  if (P.close) { happen.push(mk(nm(P.close[0]) + "と" + nm(P.close[1]) + "は大のなかよし。ふたりのおしゃべりに、あなたも自然と巻きこまれます。", 70, "pair", [P.close[0].c, P.close[1].c])); }
+  else if (unitGroup) {
+    var ug = unitGroup.slice(0, 2);
+    happen.push(mk(nm(ug[0]) + "と" + nm(ug[1]) + "は同じユニットの仲間。あなたのまわりで、ユニットの話が盛り上がります。", 60, "pair", [ug[0].c, ug[1].c]));
+  }
+  if (cPop >= 3) { happen.push(mk("そばに人気者が" + cPop + "人もいて、休み時間は他のクラスの子ものぞきに来ます。", 65, "grp", [])); }
+  if (P.tension) { hard.push(mk(nm(P.tension[0]) + "と" + nm(P.tension[1]) + "の間には、ちょっと気まずい空気が流れていて、あなたは板ばさみになりそうです。", 80, "pair", [P.tension[0].c, P.tension[1].c])); }
+  if (P.loud) { hard.push(mk(nm(P.loud[0]) + "と" + nm(P.loud[1]) + "は、そろって声が大きい組み合わせ。ふたりが盛り上がると、音量が倍になります。", 55, "pair", [P.loud[0].c, P.loud[1].c])); }
+  if (cLoud >= 4) { hard.push(mk("近くに声の大きい子が" + cLoud + "人もいて、にぎやかを通りこして、もはやお祭りです。", 65, "grp", [])); }
+  else if (cLoud === 3) { hard.push(mk("近くに声の大きい子が3人いて、休み時間はいつも大にぎわいです。", 55, "grp", [])); }
+  else if (cLoud === 2 && !P.loud) { hard.push(mk("近くに声の大きい子が2人いて、にぎやかな日が多くなります。", 45, "grp", [])); }
+  if (cMis >= 2) { hard.push(mk("近くにいたずら好きが" + cMis + "人いて、気が抜けません。", 50, "grp", [])); }
+  if (cStudy >= 2) { good.push(mk("近くに勉強が得意な子が" + cStudy + "人いて、わからないところを聞きやすい環境です。", 60, "grp", [])); }
+  if (cKind >= 4) { good.push(mk("近くに面倒見のいい子が" + cKind + "人もいて、ひとりぼっちになる心配がありません。", 60, "grp", [])); }
+  if (cCalm >= 3) { good.push(mk("まわりに落ち着いた子が多く、静かに過ごしたい日にもぴったりです。", 55, "grp", [])); }
+
+  /* 席の位置のことば */
+  var PL = POSLINE;
+  if (pos.kind === "front") { happen.push(mk(PL.front.ev, 70, "pos", [])); hard.push(mk(PL.front.hd, 75, "pos", [])); good.push(mk(PL.front.gd, 55, "pos", [])); }
+  else if (pos.kind === "row0") { happen.push(mk(PL.row0.ev, 40, "pos", [])); hard.push(mk(PL.row0.hd, 45, "pos", [])); good.push(mk(PL.row0.gd, 40, "pos", [])); }
+  else if (pos.kind === "last") { happen.push(mk(PL.last.ev, 45, "pos", [])); hard.push(mk(PL.last.hd, 50, "pos", [])); good.push(mk(PL.last.gd, 45, "pos", [])); }
+  else { happen.push(mk(PL.mid.ev, 35, "pos", [])); good.push(mk(PL.mid.gd, 30, "pos", [])); }
+  if (pos.center && pos.kind === "mid") { hard.push(mk(PL.center.hd, 50, "pos2", [])); }
+  if (pos.edge) { hard.push(mk(PL.edge.hd, 25, "pos2", [])); good.push(mk(PL.edge.gd, 35, "pos2", [])); }
+  if (pos.corner && pos.kind === "last") { good.push(mk(PL.corner.gd, 38, "pos2", [])); }
+
+  /* 並べて、数をそろえる(近くの子の文は3つまで・組や人数の文は1つまで・席の位置の文は1つか2つ) */
+  function finalize(list, cap) {
+    var out = [], cnt = { nb: 0, pair: 0, grp: 0, pos: 0, pos2: 0, spin: 0 }, lim = { nb: 3, pair: 1, grp: 1, pos: 1, pos2: 1, spin: 1 };
+    list.sort(function (a, b) { return b.pr - a.pr; });
+    list.forEach(function (x) { if (out.length < cap && cnt[x.kind] < lim[x.kind]) { cnt[x.kind]++; out.push(x); } });
+    var KO = { nb: 0, pair: 1, grp: 2, pos: 3, pos2: 4, spin: 5 };
+    out.sort(function (a, b) { return KO[a.kind] - KO[b.kind] || b.pr - a.pr; });
+    return out;
+  }
+  happen = finalize(happen, 5);
+  hard = finalize(hard, 4);
+  good = finalize(good, 4);
+  if (!hard.length) { hard.push(mk("大変なことは、ほとんどありません。強いて言えば、居心地がよくて眠くなることくらいです。", 0, "spin", [])); }
+  if (good.length < 2) {
+    if (S.noise >= 60) { good.push(mk("にぎやかな分、毎日が退屈しません。", 0, "spin", [])); }
+    else { good.push(mk("静かで落ち着いていて、じっくり自分のペースで過ごせます。", 0, "spin", [])); }
+  }
+  if (good.length < 2) { good.push(mk("どの席にも、その席だけの発見があります。まわりをよく見ると、おもしろいことが見つかります。", 0, "spin", [])); }
+
+  /* ---- 過ごし方のコツ ---- */
+  var tipsAll = [];
+  TIPS.forEach(function (tp) {
+    var ok;
+    if (tp.k === "tension") { ok = !!P.tension; }
+    else if (tp.k === "unit") { ok = !!unitGroup; }
+    else if (tp.k === "d1" || tp.k === "d2") { ok = true; }
+    else { ok = (tp.min === undefined || S[tp.k] >= tp.min) && (tp.max === undefined || S[tp.k] <= tp.max); }
+    if (ok) { tipsAll.push(tp); }
+  });
+  tipsAll.sort(function (a, b) { return b.pr - a.pr; });
+  var tips = tipsAll.slice(0, 2).map(function (x) { return x.t; });
+
+  /* ---- 3×3の図(前・同じ列・後ろ × 左・まん中・右)。まん中はじぶん ---- */
+  var map = [], r, c, d, cell;
+  var rowKeys = ["f", "m", "b"], colKeys = ["l", "c", "r"];
+  for (r = 0; r < 3; r++) {
+    for (c = 0; c < 3; c++) {
+      d = rowKeys[r] + colKeys[c]; cell = { dir: d, c: -1, j: -1 };
+      if (d === "mc") { cell.c = SELF; cell.j = s; }
+      else { for (i = 0; i < nb.length; i++) { if (nb[i].dir === d) { cell.c = nb[i].c; cell.j = nb[i].j; } } }
+      cell.name = cell.c >= 0 ? nmOf(names, cell.c) : "";
+      map.push(cell);
+    }
+  }
+  var strip = function (a) { return a.map(function (x) { return { t: x.t, who: x.who, kind: x.kind }; }); };
+  return {
+    seat: { index: s, no: s + 1, where: pos.where, kind: pos.kind, edge: pos.edge, center: pos.center, corner: pos.corner, depth: depth },
+    title: title, titleKey: titleKey, lead: lead, map: map,
+    neighbors: nb.map(function (x) { return { j: x.j, no: x.j + 1, c: x.c, w: x.w, dir: x.dir }; }),
+    items: items, scores: S, raw: R,
+    happen: strip(happen), hard: strip(hard), good: strip(good), tips: tips,
+    closing: "※ キャラクターの数値や人物の説明は、このページ用のファンメイドの設定です(公式のものではありません)。じぶんは、ふつうの子として数えています。"
+  };
+}
+
+return {
+  analyze: analyze, rawOf: rawOf, scoresOf: scoresOf, nbInfo: nbInfo, posInfo: posInfo, nbPairs: nbPairs,
+  KIT: KIT, LEADFALL: LEADFALL, EYESLINE: EYESLINE, EXTREME: EXTREME, ITEMS: ITEMS, KEYS: KEYS, TITLES: TITLES, TIPS: TIPS, BAND: BAND, DIRN: DIRN, DIRORDER: DIRORDER, CALS: CALS, CAL: CALS["2/5/5"], calOf: calOf, POSLINE: POSLINE,
+  T0: T0, K0: K0, comfortRaw: comfortRaw, scoreFloat: scoreFloat
+};
+})(typeof CE !== "undefined" ? CE : require("./classeval.js"));
+/*SS-END*/
+</script>
+<script>
 (function(){
 "use strict";
 var ICONS=27, N=27, FRONT=2, COLS=5, ROWS=5, withSelf=true;
-/* 遊び方: 「じぶんも入る」=27席(前2+5×5) / 「じぶんは入れない」=26席(前2+縦4×横6)。N=席の数、COLS=横の数、ROWS=縦の数 */
+/* 遊び方: 「じぶんも入る」=27席(前2+5×5) / 「じぶんは入れない」=26席(前2+縦4×横6) / 「VS無し」=20席(縦5×横4) / 「VS無し(じぶんも入る)」=21席(前3+横6×縦3)。N=席の数、COLS=横の数、ROWS=縦の数 */
 /* キャラクター画像(data:URI)を、順番に並べる(26人分)。27人目(じぶん)は、ページの中で画像をえらんで入れる */
 var ICON_DATA=[
 "data:image/webp;base64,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",
@@ -808,7 +1261,7 @@ function randInt(n){
   return a[0]%n;
 }
 function seatWhere(s){
-  if(s<FRONT){return "一番前の"+(s===0?"左":"右");}
+  if(s<FRONT){return "一番前の"+(FRONT===3?["左","まん中","右"][s]:(s===0?"左":"右"));}
   var k=s-FRONT;
   return "前から"+(Math.floor(k/COLS)+1)+"列目・左から"+(k%COLS+1)+"番目";
 }
@@ -862,6 +1315,9 @@ function refresh(){
   var full=emptySeats().length===0;
   $("mkeval").disabled=busy||!full;
   $("evalhint").hidden=full;
+  $("myseathint").hidden=!withSelf;
+  $("mkmyseat").hidden=!withSelf;
+  $("mkmyseat").disabled=busy||!full;
   evalUpdate();
 }
 function say(t){$("status").textContent=t;}
@@ -966,7 +1422,7 @@ function drawChart(){
   c.fillStyle=g;c.fillRect(0,0,W,H);
   c.textAlign="center";c.textBaseline="middle";
   c.fillStyle="#0a4f7e";c.font="800 64px "+FONT;c.fillText("席替え結果",W/2,80);
-  c.font="500 26px "+FONT;c.fillStyle="#3a6a8c";c.fillText(curMode==="novs"?"プロセカ 勝手に席替え(VS無し)":"プロセカ 勝手に席替え",W/2,128);
+  c.font="500 26px "+FONT;c.fillStyle="#3a6a8c";c.fillText("プロセカ 勝手に席替え"+({novs:"(VS無し)",novsself:"(VS無し・じぶんも入る)"}[curMode]||""),W/2,128);
   rr(c,W/2-300,boardY,600,64,14);c.fillStyle="#2f5d50";c.fill();c.lineWidth=6;c.strokeStyle="#9a7b4f";c.stroke();
   c.fillStyle="#fff";c.font="700 30px "+FONT;c.fillText("黒板(前)",W/2,boardY+33);
   function desk(x,y,s){
@@ -987,8 +1443,8 @@ function drawChart(){
     var nm=ICON_NAMES[ic];
     var f=fitText(c,nm,CW-14,24,"700");c.font="700 "+f+"px "+FONT;c.fillStyle="#1e2a44";c.fillText(nm,x+CW/2,y+CH-22);
   }
-  var fw=2*CW+GX,fx=(W-fw)/2;
-  if(FRONT>0){desk(fx,frontY,0);desk(fx+CW+GX,frontY,1);}
+  var fw=FRONT*CW+(FRONT-1)*GX,fx=(W-fw)/2;
+  for(var q=0;q<FRONT;q++){desk(fx+q*(CW+GX),frontY,q);}
   var gx0=(W-(COLS*CW+(COLS-1)*GX))/2;
   for(var i=0;i<COLS*ROWS;i++){
     var col=i%COLS,row=Math.floor(i/COLS);
@@ -1377,12 +1833,15 @@ $("up").addEventListener("change",function(){
   im.src=url;
 });
 /* ---- 遊び方の切りかえ ----
-   3つ: 「じぶんも入る」27席(前2+5×5) / 「じぶんは入れない」26席(前2+縦4×横6) / 「VS無し」20席(バーチャルシンガー6人とじぶんを入れない・最前列なしで縦5×横4)。
+   4つ: 「じぶんも入る」27席(前2+5×5) / 「じぶんは入れない」26席(前2+縦4×横6) / 「VS無し」20席(バーチャルシンガー6人とじぶんを入れない・最前列なしで縦5×横4)
+        / 「VS無し(じぶんも入る)」21席(バーチャルシンガー6人を除いた20人+じぶん・最前列3席+横6×縦3)。
+   self=じぶんの欄と「じぶんの席を分析する」を使う / novs=バーチャルシンガー6人を出さない。
    席が決まっている途中で切りかえると、いまの席が全部消えるので、もう一度おすまで切りかえません(4秒以内)。 */
 var MODES={
-  self:{id:"mode27",label:"じぶんも入る(27人)",front:2,n:27,cols:5,rows:5,msg:"「じぶんも入る」(27人・前2席+5×5)にしました。"},
-  noself:{id:"mode26",label:"じぶんは入れない(26人)",front:2,n:26,cols:6,rows:4,msg:"「じぶんは入れない」(26人・前2席+縦4×横6)にしました。"},
-  novs:{id:"mode20",label:"VS無し",front:0,n:20,cols:4,rows:5,msg:"「VS無し」(バーチャルシンガー6人とじぶんを除いた20人・縦5×横4)にしました。"}
+  self:{id:"mode27",label:"じぶんも入る(27人)",front:2,n:27,cols:5,rows:5,self:true,novs:false,msg:"「じぶんも入る」(27人・前2席+5×5)にしました。"},
+  noself:{id:"mode26",label:"じぶんは入れない(26人)",front:2,n:26,cols:6,rows:4,self:false,novs:false,msg:"「じぶんは入れない」(26人・前2席+縦4×横6)にしました。"},
+  novs:{id:"mode20",label:"VS無し",front:0,n:20,cols:4,rows:5,self:false,novs:true,msg:"「VS無し」(バーチャルシンガー6人とじぶんを除いた20人・縦5×横4)にしました。"},
+  novsself:{id:"mode21",label:"VS無し(じぶんも入る)",front:3,n:21,cols:6,rows:3,self:true,novs:true,msg:"「VS無し(じぶんも入る)」(バーチャルシンガー6人を除いた20人とじぶんの21人・最前列3席+横6×縦3)にしました。"}
 };
 var VS_ICONS=[14,15,18,22,23,25]; /* KAITO・巡音ルカ・鏡音リン・MEIKO・鏡音レン・初音ミク */
 var curMode="self",modePending="",modeTimer=0;
@@ -1394,13 +1853,14 @@ function clearModePending(){
 function applyMode(m){
   var d=MODES[m];
   clearReset();clearPick();clearModePending();hideImage();
-  curMode=m;withSelf=(m==="self");N=d.n;FRONT=d.front;COLS=d.cols;ROWS=d.rows;
+  curMode=m;withSelf=!!d.self;N=d.n;FRONT=d.front;COLS=d.cols;ROWS=d.rows;
   history=[];
   for(var i=0;i<ICONS;i++){
-    icBtns[i].hidden=(i===SELF&&!withSelf)||(m==="novs"&&VS_ICONS.indexOf(i)>=0);
+    icBtns[i].hidden=(i===SELF&&!withSelf)||(d.novs&&VS_ICONS.indexOf(i)>=0);
     icBtns[i].classList.remove("sel");
   }
   $("selfbox").hidden=!withSelf;
+  $("selfhint").textContent="いちばん最後の"+N+"人目に使う画像と名前です(名前は10文字まで)。";
   for(var k in MODES){$(MODES[k].id).setAttribute("aria-pressed",k===m?"true":"false");}
   buildBoard();
   refresh();
@@ -1422,6 +1882,7 @@ function setMode(m){
 }
 $("mode27").addEventListener("click",function(){setMode("self");});
 $("mode26").addEventListener("click",function(){setMode("noself");});
+$("mode21").addEventListener("click",function(){setMode("novsself");});
 $("mode20").addEventListener("click",function(){setMode("novs");});
 /* ---- クラス分析(評価) ----
    全員の席が決まると、「クラスを評価する」で、席の並びとキャラクターの設定から、14項目のランク・タイプ・総評・評価理由・評価考察を出します(計算はこの端末の中だけ)。
@@ -1506,12 +1967,14 @@ $("evalbox").addEventListener("click",function(e){
 $("evalbox").addEventListener("toggle",function(e){if(e.target&&e.target.tagName==="DETAILS"){syncToggle();}},true);
 function hideEval(){evalOpen=false;$("evalbox").hidden=true;$("evalbox").textContent="";}
 function evalUpdate(){
+  mySeatUpdate();
   if(!evalOpen){return;}
   if(emptySeats().length!==0){hideEval();return;}
   renderEval();
 }
 function showEval(){
   if(busy||emptySeats().length!==0){return;}
+  hideMySeat();
   evalOpen=true;renderEval();$("evalbox").hidden=false;
   say("クラスを評価しました。下の分析表をごらんください。");
   var t=$("ev-title");
@@ -1522,6 +1985,90 @@ $("mkeval").addEventListener("click",showEval);
 $("clsname").addEventListener("input",function(){if(evalOpen){var t=$("ev-title");if(t){t.textContent=cleanCls(this.value);}$("evalbox").setAttribute("aria-label","クラス分析表 "+cleanCls(this.value));}});
 $("clsname").addEventListener("blur",function(){this.value=cleanCls(this.value);});
 $("clsname").addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();this.blur();}});
+/* ---- じぶんの席の分析 ----
+   じぶんが入る遊び方(「じぶんも入る」27席・「VS無し(じぶんも入る)」21席)で全員の席が決まると、「じぶんの席を分析する」で、じぶんの席のまわり(前後左右・斜め)のキャラクターから、
+   その席で何が起こるのか・大変なこと・いいところ・過ごし方のコツ・6項目のランクを出します(計算はこの端末の中だけ)。
+   席を入れかえたり、名前を変えたりすると、開いている間は自動で出しなおします。席が空になる(ひとつ戻す・やり直し)・遊び方を変えると閉じます。 */
+var myOpen=false;
+var DIRLAB={fl:"左前",fc:"前",fr:"右前",ml:"左",mc:"あなた",mr:"右",bl:"左うしろ",bc:"後ろ",br:"右うしろ"};
+function myMapHtml(res){
+  var h='<p class="mymap-top" aria-hidden="true">▲ 前(黒板のほう)</p><div class="mymap" role="list" aria-label="まわりの席の図(上が前)">';
+  res.map.forEach(function(c){
+    var me=(c.dir==="mc");
+    if(c.c<0){h+='<div class="mc none" role="listitem"><span class="md">'+DIRLAB[c.dir]+'</span><span class="mn">席なし</span></div>';return;}
+    h+='<div class="mc'+(me?' me':'')+'" role="listitem"><img data-mi="'+c.c+'" alt="" width="44" height="44"><span class="mn">'+esc(me?ICON_NAMES[SELF]:ICON_NAMES[c.c])+'</span><span class="md">'+DIRLAB[c.dir]+'</span></div>';
+  });
+  return h+'</div>';
+}
+function myList(a){
+  var h='<ul>';
+  a.forEach(function(x){h+='<li>'+esc(x.t||x)+'</li>';});
+  return h+'</ul>';
+}
+function renderMySeat(){
+  var box=$("myseatbox"),opened=[],i,res,nm=ICON_NAMES[SELF];
+  var ds=box.querySelectorAll("details[data-k]");
+  for(i=0;i<ds.length;i++){if(ds[i].open){opened.push(ds[i].getAttribute("data-k"));}}
+  res=SS.analyze(seatIcon.slice(),{front:FRONT,cols:COLS,rows:ROWS},ICON_NAMES.slice());
+  if(!res){hideMySeat();return;}
+  var h='<p class="ev-kicker">じぶんの席の分析(ファンメイドの遊び)</p><h2 class="ev-cls" id="my-title" tabindex="-1">'+esc(nm)+'の席</h2>';
+  h+='<p class="ev-types">'+esc(res.title)+'</p><p class="ev-feat">席'+res.seat.no+'・'+esc(seatWhere(res.seat.index))+'</p>';
+  h+='<p class="my-lead">'+esc(res.lead)+'</p>';
+  h+=myMapHtml(res);
+  h+='<h3>その席で何が起こるのか？</h3>'+myList(res.happen);
+  h+='<h3>その席で大変なこと</h3>'+myList(res.hard);
+  h+='<h3>その席のいいところ</h3>'+myList(res.good);
+  h+='<h3>この席での過ごし方のコツ</h3>'+myList(res.tips);
+  h+='<h3>席のステータス</h3>';
+  res.items.forEach(function(it){
+    h+='<div class="row"><span>'+esc(it.label)+'</span><span class="track" aria-hidden="true"><span class="fill '+rankCls(it.rank)+'" style="width:'+it.score+'%"></span></span><span class="rk">'+esc(it.rank)+'</span></div>';
+  });
+  h+='<p class="ev-feat" style="margin:10px 0 4px">項目を押すと、理由が開きます。</p><button type="button" class="btn evtog" id="my-toggle">すべて開く</button>';
+  res.items.forEach(function(it){
+    h+='<details data-k="'+esc(it.key)+'"><summary><span class="wl">'+esc(it.label)+'</span><span class="wp">'+it.score+'点</span><span class="wr">'+esc(it.rank)+'</span></summary><div class="wb"><p class="wd">'+esc(it.desc)+'(ランク '+esc(it.rank)+'「'+esc(it.rankWord)+'」)</p>';
+    it.reason.forEach(function(p){h+='<p>'+esc(p)+'</p>';});
+    h+='</div></details>';
+  });
+  h+='<p class="fine">'+esc(res.closing)+'</p>';
+  box.innerHTML=h;
+  var im=box.querySelectorAll("img[data-mi]");
+  for(i=0;i<im.length;i++){im[i].src=iconSrc(parseInt(im[i].getAttribute("data-mi"),10));}
+  opened.forEach(function(k){var d=box.querySelector('details[data-k="'+k+'"]');if(d){d.open=true;}});
+  syncMyToggle();
+  box.setAttribute("aria-label",nm+"の席の分析");
+}
+function myDetails(){return $("myseatbox").querySelectorAll("details[data-k]");}
+function syncMyToggle(){
+  var t=$("my-toggle");if(!t){return;}
+  var ds=myDetails(),all=ds.length>0,i;
+  for(i=0;i<ds.length;i++){if(!ds[i].open){all=false;}}
+  t.textContent=all?"すべてとじる":"すべて開く";
+}
+$("myseatbox").addEventListener("click",function(e){
+  var t=e.target&&e.target.closest?e.target.closest("#my-toggle"):null;
+  if(!t){return;}
+  var ds=myDetails(),all=true,i;
+  for(i=0;i<ds.length;i++){if(!ds[i].open){all=false;}}
+  for(i=0;i<ds.length;i++){ds[i].open=!all;}
+  syncMyToggle();
+});
+$("myseatbox").addEventListener("toggle",function(e){if(e.target&&e.target.tagName==="DETAILS"){syncMyToggle();}},true);
+function hideMySeat(){myOpen=false;$("myseatbox").hidden=true;$("myseatbox").textContent="";}
+function mySeatUpdate(){
+  if(!myOpen){return;}
+  if(!withSelf||emptySeats().length!==0){hideMySeat();return;}
+  renderMySeat();
+}
+function showMySeat(){
+  if(busy||!withSelf||emptySeats().length!==0){return;}
+  hideEval();
+  myOpen=true;renderMySeat();$("myseatbox").hidden=false;
+  say("じぶんの席を分析しました。下の分析をごらんください。");
+  var t=$("my-title");
+  try{$("myseatbox").scrollIntoView({behavior:noMotion()?"auto":"smooth",block:"start"});}catch(e){}
+  if(t){t.focus({preventScroll:true});}
+}
+$("mkmyseat").addEventListener("click",showMySeat);
 $("all").addEventListener("click",drawAll);
 $("undo").addEventListener("click",undo);
 $("reset").addEventListener("click",resetAll);
