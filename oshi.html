@@ -1285,9 +1285,10 @@ function naLik(qi, a, p) {
 
 /* ---------- 確率の計算 ---------- */
 /* answers=[{q:質問番号, a:答え(-1=わからない)}] excluded=[「ちがう」と言われたキャラ番号] → 56人の確率(合計1) */
+var LIM = 999;           /* 候補にするのは先頭から何人か(対戦は元の26人だけ) */
 function posterior(answers, excluded) {
   var p = [], c, i, s = 0, qi, a, lb;
-  for (c = 0; c < NCH; c++) { p.push(excluded.indexOf(c) >= 0 ? 0 : 1); }
+  for (c = 0; c < NCH; c++) { p.push(c >= LIM || excluded.indexOf(c) >= 0 ? 0 : 1); }
   for (i = 0; i < answers.length; i++) {
     if (answers[i].a < 0) { continue; }
     qi = answers[i].q; a = answers[i].a;
@@ -1499,6 +1500,7 @@ var api = {
   learnParams: function () { return { K: LEARN_K, MAXN: LEARN_MAXN, CAP: LEARN_CAP, PW: LEARN_PW }; },
   setLearnParams: function (o) { if (o.K !== undefined) { LEARN_K = o.K; } if (o.CAP !== undefined) { LEARN_CAP = o.CAP; } if (o.PW !== undefined) { LEARN_PW = o.PW; } rebuildLK(); learned = null; },
   tableWrong: tableWrong, lgamma: lgamma,
+  setLimit: function (n) { LIM = n; },
   posterior: posterior, entropy: entropy, infoGain: infoGain, groupMult: groupMult, nextQuestion: nextQuestion, decide: decide,
   mismatches: mismatches, truthLabel: truthLabel, answerLabel: answerLabel, recapLabel: recapLabel,
   params: function () { return { THETA: THETA, MINQ: MINQ, MAXQ: MAXQ, DK_MULT: DK_MULT, MAX_WRONG: MAX_WRONG, NEAR: NEAR }; },
@@ -1755,6 +1757,7 @@ function state(){
   return {ans:ans,ex:ex};
 }
 function render(){
+  O.setLimit(vsPlaying()?ODAI_N:999);
   var st=state(),d=O.decide(st.ans,st.ex,S.seed);
   S.st=st;S.cur=d;
   if(d.act==="ask"){showQuestion(d,st);}else if(d.act==="guess"){showGuess(d,st);}else{showLose();}
