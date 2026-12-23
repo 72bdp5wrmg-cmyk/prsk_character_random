@@ -981,6 +981,8 @@ function getDb(){
 var ROOM_ROOT="uta_room",ODAI_FROM=0,ODAI_N=CH.length;
 var V={code:null,slot:0,data:null,round:0,playing:false,off:null,x:null,busy:false,sentN:-1,rand:false,timer:null};
 function vsPlaying(){return V.playing;}
+/* フレンド機能(friends.js)が、部屋の番号と参加者を知るためのもの */
+window.PJSK_VS=function(){return {g:ROOM_ROOT,code:V.code&&V.slot?V.code:null,slot:V.slot,playing:V.playing,members:members(V.data)};};
 /* 対戦中に、ブラウザの「戻る」や再読み込みをしたときは、確認を出す */
 window.addEventListener("beforeunload",function(e){if(V&&V.playing){e.preventDefault();e.returnValue="";}});
 /* ---- プレイヤーネーム ---- */

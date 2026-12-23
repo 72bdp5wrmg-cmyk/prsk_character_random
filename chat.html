@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>セカイチャット｜異セカイごっこ</title>
+<style>
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;min-height:100vh;color:#f4eeff;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",Meiryo,sans-serif;background:radial-gradient(ellipse 140% 70% at 50% -10%,#1d3a66,#171544 45%,#090520) fixed #090520}
+main{max-width:520px;margin:0 auto;padding:16px 16px 48px}
+select{float:right;background:#1c1236;color:inherit;border:1px solid #6b5a99;border-radius:8px;padding:6px}
+a.top{display:inline-block;color:#cfc6e8;padding:6px 0}
+h1{clear:both;text-align:center;font-size:26px;margin:14px 0 8px}
+.card{background:#fff;color:#1d1533;border-radius:16px;padding:12px 14px;margin:12px 0;font-size:14px;line-height:1.6}
+.card h2{font-size:16px;margin:0 0 6px}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:5px 0}
+.row>b{flex:1 1 100px;min-width:0;overflow-wrap:anywhere}
+button{font:700 13px system-ui,sans-serif;border:1.5px solid #4a3a7a;background:#fff;color:#1d1533;border-radius:999px;padding:7px 14px;cursor:pointer}
+button.main{background:#4a3a7a;color:#fff}
+button.warn{color:#a3173a;border-color:#a3173a}
+input[type=text]{font-size:16px;padding:8px;border:1.5px solid #8a7ab8;border-radius:10px;background:#fff;color:#1d1533;width:100%;min-width:0}
+label.pick{display:flex;align-items:center;gap:8px;padding:6px 0;overflow-wrap:anywhere}
+label.pick input{width:20px;height:20px}
+#msgs{height:46vh;min-height:220px;overflow-y:auto;background:#f3effc;border-radius:12px;padding:8px}
+.msg{margin:6px 0;max-width:85%}
+.msg small{display:block;color:#55497a;font-size:11px}
+.msg span{display:inline-block;background:#fff;border-radius:12px;padding:6px 10px;white-space:pre-wrap;overflow-wrap:anywhere;text-align:left}
+.msg.me{margin-left:auto;text-align:right}
+.msg.me span{background:#d9ccff}
+.msg button{font-size:11px;padding:2px 8px;margin:2px 0 0 4px}
+#send{display:flex;gap:6px;margin-top:8px}
+#send input{flex:1}
+.dot{font-weight:700;color:#777;font-size:12px}.dot.on{color:#14803c}
+#note{min-height:1.4em;text-align:center;margin:4px 0;color:#ffe08a}
+footer{text-align:center;margin-top:32px;font-size:14px}footer a{color:#cfc6e8}
+</style>
+</head>
+<body>
+<main>
+<select id="lang" aria-label="Language / 言語"><option value="ja">🌐 日本語</option><option value="en">🌐 English</option><option value="zh">🌐 繁體中文</option><option value="ko">🌐 한국어</option></select>
+<a class="top" href="/" data-t="title">タイトルへ</a>
+<h1 data-t="h">セカイチャット</h1>
+<p id="note" role="status"></p>
+<div class="card" id="gate"><p id="gatetext"></p><button type="button" class="main" id="gatebtn" data-t="start">フレンド機能を使う</button></div>
+<div id="home" hidden>
+  <div class="card"><h2 data-t="all">全体チャット</h2><p data-t="allnote"></p><button type="button" class="main" id="goall" data-t="enter">入る</button></div>
+  <div class="card"><h2 data-t="friends">フレンド</h2><div id="flist"></div><button type="button" id="addfr" data-t="addfr">フレンドを追加する</button></div>
+  <div class="card"><h2 data-t="groups">グループ</h2><div id="glist"></div><button type="button" class="main" id="newg" data-t="newg">グループを作る</button></div>
+  <div class="card" id="make" hidden><h2 data-t="newg">グループを作る</h2>
+    <input type="text" id="gname" maxlength="20" autocomplete="off">
+    <div id="gpick"></div>
+    <div class="row"><button type="button" class="main" id="gmake" data-t="make">作る</button><button type="button" id="gcancel" data-t="cancel">やめる</button></div>
+  </div>
+  <div class="card" data-t="safe"></div>
+</div>
+<div id="room" hidden>
+  <button type="button" id="tolist" data-t="tolist">← 一覧へ</button>
+  <div class="card">
+    <div class="row"><b id="rname"></b><button type="button" id="memb" data-t="members" hidden>メンバー</button></div>
+    <div id="mpanel" hidden></div>
+    <div id="msgs" aria-live="polite"></div>
+    <form id="send"><input type="text" id="text" maxlength="100" autocomplete="off"><button type="submit" class="main" data-t="send">送る</button></form>
+  </div>
+</div>
+<footer><a href="/privacy.html" data-t="p">プライバシーポリシー</a></footer>
+</main>
+<script>
+(function(){
+"use strict";
+var T={
+all:["全体チャット","Open Chat","公開聊天室","전체 채팅"],enter:["入る","Enter","進入","들어가기"],
+allnote:["フレンドではない人とも話せます。だれでも読めるので、個人の情報は書かないでね。","Talk with anyone, not only friends. Everyone can read it, so never share personal details.","可以和非好友聊天。所有人都看得到，請勿寫個人資料。","친구가 아닌 사람과도 이야기할 수 있어요. 누구나 읽으니 개인 정보는 쓰지 마세요."],
+wait:["続けて送るときは、3秒待ってね。","Please wait 3 seconds between messages.","請間隔3秒再傳送。","3초 뒤에 보내 주세요."],
+closed:["全体チャットは、いまお休み中です。","Open Chat is closed for now.","公開聊天室暫停中。","전체 채팅은 지금 쉬고 있어요."],
+title:["タイトルへ","To title","回到首頁","타이틀로"],h:["セカイチャット","Sekai Chat","世界聊天室","세카이 채팅"],
+start:["フレンド機能を使う","Start using Friends","開始使用好友功能","친구 기능 사용하기"],
+gate:["セカイチャットは、フレンドと話せる場所です。はじめに、フレンド機能を使いはじめてください。","Chat with your friends here. First, start using Friends.","可以和好友聊天。請先開始使用好友功能。","친구와 이야기하는 곳이에요. 먼저 친구 기능을 시작해 주세요."],
+soon:["セカイチャットは準備中です。","Sekai Chat is coming soon.","世界聊天室準備中。","세카이 채팅은 준비 중이에요."],
+friends:["フレンド","Friends","好友","친구"],addfr:["フレンドを追加する","Add friends","新增好友","친구 추가"],
+groups:["グループ","Groups","群組","그룹"],newg:["グループを作る","Create a group","建立群組","그룹 만들기"],
+gname:["グループの名前","Group name","群組名稱","그룹 이름"],pick:["入れるフレンドを選んでね(自分を入れて10人まで)","Pick friends (up to 10 including you)","選擇好友（含自己最多10人）","친구를 골라 주세요(나를 포함해 10명까지)"],
+make:["作る","Create","建立","만들기"],cancel:["やめる","Cancel","取消","취소"],tolist:["← 一覧へ","← Back to list","← 返回列表","← 목록으로"],
+chat:["チャット","Chat","聊天","채팅"],members:["メンバー","Members","成員","멤버"],send:["送る","Send","送出","보내기"],hint:["メッセージ(100文字まで)","Message (up to 100)","訊息（最多100字）","메시지(100자까지)"],
+none:["まだありません","None yet","還沒有","아직 없어요"],nomsg:["まだメッセージはありません","No messages yet","還沒有訊息","아직 메시지가 없어요"],
+on:["● オンライン","● Online","● 上線","● 온라인"],off:["○ オフライン","○ Offline","○ 離線","○ 오프라인"],
+del:["削除","Delete","刪除","삭제"],report:["通報","Report","檢舉","신고"],block:["ブロック","Block","封鎖","차단"],again:["もう一度押すと実行","Tap again to confirm","再按一次確認","한 번 더 누르면 실행"],
+leave:["グループを抜ける","Leave group","退出群組","그룹 나가기"],destroy:["グループを解散する","Delete group","解散群組","그룹 해산"],kick:["外す","Remove","移除","내보내기"],add:["追加","Add","新增","추가"],addm:["フレンドを追加","Add a friend","新增成員","친구 추가"],
+owner:["(作った人)","(owner)","（建立者）","(만든 사람)"],gone:["退出した人","Left member","已退出","나간 사람"],
+bad:["URL・@・長い数字は送れません。","Links, @ and long numbers can't be sent.","不能傳送網址、@或長串數字。","링크·@·긴 숫자는 보낼 수 없어요."],
+fail:["できませんでした。","That didn't work.","操作失敗。","실패했어요."],reported:["通報しました。","Reported.","已檢舉。","신고했어요."],needname:["グループの名前とフレンドを選んでね。","Enter a name and pick friends.","請輸入名稱並選擇好友。","이름을 쓰고 친구를 골라 주세요."],
+full:["10人までです。","Up to 10 people.","最多10人。","10명까지예요."],
+safe:["本名・学校名・住所・連絡先は書かないでください。メッセージはサーバーに保存され、サイトの運営者は確認できます。困ったときは「通報」や「ブロック」を使ってね。","Never write your real name, school, address or contacts. Messages are stored on a server and the site owner can read them. Use Report or Block if something is wrong.","請勿填寫真名、學校、地址或聯絡方式。訊息會儲存於伺服器，網站管理者可以查看。遇到問題請使用檢舉或封鎖。","본명·학교·주소·연락처는 쓰지 마세요. 메시지는 서버에 저장되며 사이트 운영자가 볼 수 있어요. 문제가 있으면 신고나 차단을 해 주세요."],
+p:["プライバシーポリシー","Privacy Policy","隱私權政策","개인정보 처리방침"]};
+var L=["ja","en","zh","ko"],sel=document.getElementById("lang"),li=0,MAX=10;
+function $(i){return document.getElementById(i);}
+function t(k){return T[k][li];}
+function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e;}
+function btn(text,fn,cls){var b=el("button",cls,text);b.type="button";b.addEventListener("click",function(){fn(b);});return b;}
+/* 押し間違いを防ぐ「2回押し」。画面が描き直されても、1回目を覚えておく */
+var armed={};
+function twice(text,fn,cls,key){
+  var b=btn(armed[key]>Date.now()?t("again"):text,function(){
+    if(armed[key]>Date.now()){delete armed[key];b.textContent=text;fn();return;}
+    armed[key]=Date.now()+4000;b.textContent=t("again");setTimeout(function(){if(!(armed[key]>Date.now())){delete armed[key];b.textContent=text;}},4100);
+  },cls||"warn");return b;
+}
+function say(k){$("note").textContent=k?t(k):"";clearTimeout(say.h);if(k)say.h=setTimeout(function(){$("note").textContent="";},4000);}
+function fail(){say("fail");}
+function FR(){return window.PJSK_FR;}
+function S(){return FR().state;}
+function D(){return FR().db();}
+function ref(p){return FR().ref(p);}
+function clean(s,n){return FR().clean(s,n);}
+
+var groups={},subs={},listening=false,cur=null,off=null,msgs={},lastSent=0,dirty={};
+
+/* 自分が入っているグループ */
+function listen(){
+  if(listening)return;listening=true;
+  D().onValue(ref("myGroups/"+S().uid),function(s){
+    var ids=s.val()||{},id;
+    for(id in subs){if(!ids[id])drop(id);}
+    for(id in ids){if(!subs[id])watch(id);}
+    render();
+  },fail);
+}
+function watch(id){
+  groups[id]={name:"",o:"",m:{}};
+  function err(){ /* 解散した・外されたグループは、自分の一覧から消す */
+    drop(id);D().remove(ref("myGroups/"+S().uid+"/"+id)).catch(function(){});render();
+  }
+  subs[id]=["name","o","m"].map(function(k){return D().onValue(ref("groups/"+id+"/"+k),function(s){
+    if(!groups[id])return;var v=s.val();if(v===null){err();return;}groups[id][k]=v;render();},err);});
+}
+function drop(id){(subs[id]||[]).forEach(function(f){f();});delete subs[id];delete groups[id];}
+
+/* 表示する場所は、URL の # で決める(ブラウザの「戻る」でも一覧に戻れる) */
+function parse(){if(location.hash==="#all")return {type:"all",id:""};var m=/^#(dm|g)=([A-Za-z0-9_-]+)$/.exec(location.hash);return m?{type:m[1],id:m[2]}:null;}
+function path(c){if(c.type==="all")return "world";if(c.type==="g")return "groups/"+c.id+"/msgs";var me=S().uid;return "dm/"+(me<c.id?me+"/"+c.id:c.id+"/"+me);}
+function goList(){if(location.hash){history.pushState(null,"",location.pathname+location.search);}route();}
+function route(){
+  var next=window.PJSK_FR&&FR().started()?parse():null;
+  if(next&&cur&&next.type===cur.type&&next.id===cur.id){render();return;}
+  if(off){off();off=null;}
+  cur=next;msgs={};$("msgs").textContent="";$("text").value="";$("mpanel").hidden=true;
+  if(cur){cur.since=Date.now();setTimeout(render,3200);var p=path(cur),d=D();off=d.onValue(d.query(ref(p),d.orderByKey(),d.limitToLast(50)),function(s){msgs=s.val()||{};paintMsgs(true);},function(){if(cur&&cur.type==="all")say("closed");});}
+  render();
+}
+function who(uid,m){
+  if(uid===S().uid)return FR().name();
+  if(cur&&cur.type==="all"){var n=clean(m&&m.n,10);return !n||FR().bad(n)?"？":n;}
+  if(cur&&cur.type==="g"){var m=groups[cur.id]&&groups[cur.id].m[uid];return m?clean(m.n,10):t("gone");}
+  var f=S().friends[uid];return f?clean(f.n,10):t("gone");
+}
+function paintMsgs(isNew){
+  var box=$("msgs"),at=box.scrollTop,near=box.scrollHeight-at-box.clientHeight<60,n=0;box.textContent="";
+  if(!cur)return;
+  var p=path(cur),g=cur.type==="g"&&groups[cur.id];
+  Object.keys(msgs).sort().forEach(function(k){
+    var m=msgs[k];if(!m||S().blocks[m.u])return;n++;
+    var mine=m.u===S().uid,d=el("div","msg"+(mine?" me":""));
+    var time=new Date(m.t||0),hm=(time.getMonth()+1)+"/"+time.getDate()+" "+time.getHours()+":"+("0"+time.getMinutes()).slice(-2);
+    d.appendChild(el("small","",(mine?"":(cur.type==="all"?(m.i||"👤")+" ":"")+who(m.u,m)+"　")+hm));
+    d.appendChild(el("span","",clean(m.m,100)));
+    var tools=el("div","");
+    function remove(){D().remove(ref(p+"/"+k)).catch(fail);}
+    if(mine)tools.appendChild(twice(t("del"),remove,"","d"+p+k));
+    else{
+      tools.appendChild(twice(t("report"),function(){
+        D().set(D().push(ref("chatReports")),{by:S().uid,of:m.u,p:p+"/"+k,m:m.m,t:D().serverTimestamp()}).then(function(){say("reported");},fail);
+      },"","r"+p+k));
+      tools.appendChild(twice(t("block"),function(){FR().block(m.u,who(m.u,m));},"","b"+p+k));
+      if(g&&g.o===S().uid)tools.appendChild(twice(t("del"),remove,"","d"+p+k));
+    }
+    d.appendChild(tools);box.appendChild(d);
+  });
+  if(!n)box.appendChild(el("div","",t("nomsg")));
+  box.scrollTop=isNew&&near?box.scrollHeight:at;
+}
+function paintMembers(){
+  var box=$("mpanel"),g=groups[cur.id];if(box.hidden||!g)return;box.textContent="";
+  var me=S().uid,own=g.o===me,id=cur.id,uid;
+  Object.keys(g.m).forEach(function(u){
+    var r=el("div","row");r.appendChild(el("b","",(g.m[u].i||"👤")+" "+clean(g.m[u].n,10)+(u===g.o?" "+t("owner"):"")));
+    if(own&&u!==me)r.appendChild(twice(t("kick"),function(){D().remove(ref("groups/"+id+"/m/"+u)).then(function(){return D().remove(ref("myGroups/"+u+"/"+id));}).catch(fail);},"","k"+id+u));
+    box.appendChild(r);
+  });
+  if(own){
+    var fr=S().friends,head=false;
+    for(uid in fr){(function(u){
+      if(g.m[u])return;if(!head){box.appendChild(el("h2","",t("addm")));head=true;}
+      var r=el("div","row");r.appendChild(el("b","",clean(fr[u].n,10)));
+      r.appendChild(btn(t("add"),function(){
+        if(Object.keys(g.m).length>=MAX){say("full");return;}
+        D().set(ref("groups/"+id+"/m/"+u),{n:fr[u].n,i:fr[u].i||""}).then(function(){return D().set(ref("myGroups/"+u+"/"+id),true);}).catch(fail);
+      }));box.appendChild(r);
+    })(uid);}
+  }
+  var end=el("div","row");
+  end.appendChild(own?twice(t("destroy"),function(){
+    var u={};Object.keys(g.m).forEach(function(x){u["myGroups/"+x+"/"+id]=null;});
+    D().update(ref("/"),u).then(function(){drop(id);return D().remove(ref("groups/"+id));}).then(goList,fail);
+  },"","x"+id):twice(t("leave"),function(){
+    drop(id);D().remove(ref("groups/"+id+"/m/"+me)).then(function(){return D().remove(ref("myGroups/"+me+"/"+id));}).then(goList,fail);
+  },"","l"+id));
+  box.appendChild(end);
+}
+function paintList(){
+  var f=$("flist"),g=$("glist"),fr=S().friends,k,n=0;f.textContent="";g.textContent="";
+  for(k in fr){(function(u){
+    n++;var o=FR().isOnline(u),r=el("div","row");r.appendChild(el("b","",(fr[u].i||"👤")+" "+clean(o?o.n:fr[u].n,10)));
+    r.appendChild(el("span","dot"+(o?" on":""),o?t("on"):t("off")));
+    r.appendChild(btn(t("chat"),function(){location.hash="dm="+u;},"main"));f.appendChild(r);
+  })(k);}
+  if(!n)f.appendChild(el("div","",t("none")));
+  n=0;
+  for(k in groups){(function(id){
+    if(!groups[id].name)return;n++;var r=el("div","row");r.appendChild(el("b","","👥 "+clean(groups[id].name,20)+" ("+Object.keys(groups[id].m).length+")"));
+    r.appendChild(btn(t("chat"),function(){location.hash="g="+id;},"main"));g.appendChild(r);
+  })(k);}
+  if(!n)g.appendChild(el("div","",t("none")));
+  if(!$("make").hidden)paintPick();
+}
+function paintPick(){
+  var box=$("gpick"),fr=S().friends,sig=JSON.stringify([Object.keys(fr),li]);if(box.dataset.sig===sig)return;box.dataset.sig=sig;
+  var keep={};[].forEach.call(box.querySelectorAll("input:checked"),function(i){keep[i.value]=1;});
+  box.textContent="";box.appendChild(el("p","",t("pick")));
+  for(var k in fr){var l=el("label","pick"),c=el("input");c.type="checkbox";c.value=k;c.checked=!!keep[k];l.appendChild(c);l.appendChild(document.createTextNode((fr[k].i||"👤")+" "+clean(fr[k].n,10)));box.appendChild(l);}
+}
+function render(){
+  var ok=window.PJSK_FR&&FR().started();
+  $("gate").hidden=!!ok;
+  $("gatetext").textContent=window.PJSK_FR&&!FR().ready?t("soon"):t("gate");
+  $("gatebtn").hidden=!(window.PJSK_FR&&FR().ready);
+  if(!ok){$("home").hidden=true;$("room").hidden=true;return;}
+  listen();
+  if(cur&&cur.type!=="all"){
+    /* 一度開けた相手がいなくなったら一覧へ。まだ届いていないときは少し待つ */
+    var here=cur.type==="g"?!!groups[cur.id]:!!S().friends[cur.id];
+    if(here)cur.had=true;else if(cur.had||(loaded&&Date.now()-cur.since>3000)){goList();return;}
+  }
+  $("home").hidden=!!cur;$("room").hidden=!cur;
+  if(!cur){paintList();return;}
+  var g=cur.type==="g"&&groups[cur.id];
+  $("rname").textContent=cur.type==="all"?"🌏 "+t("all"):g?"👥 "+clean(g.name,20):who(cur.id);
+  $("memb").hidden=!g;
+  if(g)paintMembers();
+  var sig=JSON.stringify([Object.keys(S().blocks),cur.type==="all"?"":g?g.m:S().friends[cur.id],g?g.o:"",li]);
+  if(dirty.sig!==sig){dirty.sig=sig;paintMsgs(false);}
+}
+/* フレンド・グループの一覧は少し遅れて届くので、届くまでは「なくなった」と判断しない */
+var loaded=false,waiting=false;
+function onFr(){
+  if(!FR().started()){render();return;}
+  if(!waiting){waiting=true;setTimeout(function(){loaded=true;render();},2500);route();return;}
+  render();
+}
+window.addEventListener("pjskfr",onFr);
+window.addEventListener("hashchange",route);window.addEventListener("popstate",route);
+$("goall").addEventListener("click",function(){location.hash="all";});
+$("gatebtn").addEventListener("click",function(){FR().open();});
+$("addfr").addEventListener("click",function(){FR().open();});
+$("tolist").addEventListener("click",goList);
+$("memb").addEventListener("click",function(){$("mpanel").hidden=!$("mpanel").hidden;paintMembers();});
+$("newg").addEventListener("click",function(){$("make").hidden=false;$("gpick").dataset.sig="";paintPick();$("gname").focus();});
+$("gcancel").addEventListener("click",function(){$("make").hidden=true;$("gname").value="";$("gpick").textContent="";});
+$("gmake").addEventListener("click",function(){
+  var name=clean($("gname").value,20),ids=[].map.call($("gpick").querySelectorAll("input:checked"),function(i){return i.value;});
+  if(FR().bad(name)){say("bad");return;}
+  if(!name||!ids.length){say("needname");return;}
+  if(ids.length+1>MAX){say("full");return;}
+  var d=D(),me=S().uid,id=d.push(ref("groups")).key,u={},my={};
+  u["groups/"+id+"/o"]=me;u["groups/"+id+"/name"]=name;u["groups/"+id+"/m/"+me]={n:FR().name(),i:FR().icon()};my["myGroups/"+me+"/"+id]=true;
+  ids.forEach(function(x){var f=S().friends[x];u["groups/"+id+"/m/"+x]={n:f.n,i:f.i||""};my["myGroups/"+x+"/"+id]=true;});
+  d.update(ref("/"),u).then(function(){return d.update(ref("/"),my);}).then(function(){$("make").hidden=true;$("gname").value="";$("gpick").textContent="";location.hash="g="+id;},fail);
+});
+$("send").addEventListener("submit",function(e){
+  e.preventDefault();if(!cur)return;
+  var m=clean($("text").value,100);if(!m)return;
+  if(FR().bad(m)){say("bad");return;}
+  if(Date.now()-lastSent<(cur.type==="all"?3000:1000)){if(cur.type==="all")say("wait");return;}lastSent=Date.now();
+  var d=D(),done=function(){$("msgs").scrollTop=$("msgs").scrollHeight;},ng=function(){$("text").value=m;say(cur&&cur.type==="all"?"wait":"fail");};
+  if(cur.type==="all"){ /* 本文と「最後に送った時刻」を一緒に書く(連投はルールで止まる) */
+    var me=S().uid,id=d.push(ref("world")).key,u={};
+    u["world/"+id]={u:me,n:FR().name(),i:FR().icon(),m:m,t:d.serverTimestamp()};u["worldLast/"+me]={k:id,t:d.serverTimestamp()};
+    d.update(ref("/"),u).then(done,ng);
+  }else d.set(d.push(ref(path(cur))),{u:S().uid,m:m,t:d.serverTimestamp()}).then(done,ng);
+  $("text").value="";
+});
+function draw(v){
+  li=Math.max(0,L.indexOf(v));sel.value=L[li];document.documentElement.lang=li===2?"zh-Hant":L[li];
+  document.querySelectorAll("[data-t]").forEach(function(e){e.textContent=T[e.getAttribute("data-t")][li];});
+  $("gname").placeholder=t("gname");$("gname").setAttribute("aria-label",t("gname"));$("text").placeholder=t("hint");$("text").setAttribute("aria-label",t("hint"));
+  render();
+}
+function saved(){try{return localStorage.getItem("pjskLang")||"ja";}catch(e){return "ja";}}
+sel.addEventListener("change",function(){try{localStorage.setItem("pjskLang",sel.value);}catch(e){}draw(sel.value);});
+window.addEventListener("pageshow",function(){draw(saved());});
+draw(saved());
+})();
+</script>
+<script src="profile.js" defer></script>
+</body>
+</html>

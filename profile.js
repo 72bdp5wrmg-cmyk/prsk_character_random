@@ -2,6 +2,8 @@
 (function(){
 "use strict";
 if(window.PJSK_PROFILE)return;window.PJSK_PROFILE=true;
+/* フレンド機能(friends.js)は、このファイルと同じ場所から読み込む */
+var BASE=((document.currentScript&&document.currentScript.src)||"").replace(/[^\/]*$/,"");
 var ICONS=["🎵","🎤","🎸","🎧","🌸","⭐","🌙","🐱","🐰","🍀","🔥","💎"],mem={};
 function get(k){try{var v=localStorage.getItem(k);return v===null&&k in mem?mem[k]:v;}catch(e){return k in mem?mem[k]:null;}}
 function set(k,v){mem[k]=v;try{localStorage.setItem(k,v);}catch(e){}}
@@ -74,7 +76,7 @@ function paintBox(){
   var p=json("pjskProfile"),s=stats(),box=back.firstChild;box.textContent="";
   box.appendChild(el("h2",{id:"pf-h"},t("prof")));
   var l=el("label",{"for":"pf-name"},t("name")),i=el("input",{id:"pf-name",maxlength:"10",autocomplete:"off"});i.value=cleanName(get("pjskName"));
-  i.addEventListener("input",function(){var v=cleanName(i.value);set("pjskName",v);var o=document.getElementById("vsname");if(o)o.value=v;paintBtn();});
+  i.addEventListener("input",function(){var v=cleanName(i.value);set("pjskName",v);var o=document.getElementById("vsname");if(o)o.value=v;paintBtn();window.dispatchEvent(new Event("pjskname"));});
   box.appendChild(l);box.appendChild(i);box.appendChild(el("small",{},t("note")));
   box.appendChild(el("label",{},t("icon")));var g=el("div",{id:"pf-icons",role:"group"});
   ICONS.forEach(function(c){var b=el("button",{type:"button","aria-pressed":String(p.icon===c)},c);b.addEventListener("click",function(){var q=json("pjskProfile");q.icon=c;set("pjskProfile",JSON.stringify(q));[].forEach.call(g.children,function(x){x.setAttribute("aria-pressed",String(x===b));});paintBtn();});g.appendChild(b);});
@@ -88,6 +90,7 @@ function paintBox(){
   [[1,s.draw>=1],[2,s.draw>=100],[3,s.chara>=26],[4,s.song>=50],[5,w>=1],[6,w>=10],[7,s.ac+s.as>=10]].forEach(function(b){var li=el("li",b[1]?{"class":"on"}:{});li.appendChild(el("b",{},(b[1]?"🏅 ":"🔒 ")+t("b"+b[0])));li.appendChild(document.createTextNode(t("b"+b[0]+"d")));u.appendChild(li);});
   box.appendChild(u);box.appendChild(el("small",{},t("local")));
   var c=el("button",{type:"button",id:"pf-close"},t("close"));c.addEventListener("click",close);box.appendChild(c);
+  window.dispatchEvent(new CustomEvent("pjskprofile",{detail:box}));
 }
 function open(){opener=gear;paintBox();back.hidden=false;back.scrollTop=0;document.getElementById("pf-close").focus({preventScroll:true});}
 function close(){back.hidden=true;paintBtn();if(opener&&opener.focus)opener.focus({preventScroll:true});}
@@ -108,7 +111,7 @@ function gather(){
 function paintSnd(){var b=$id("pf-snd");if(!b)return;var on=get("pjskSound")!=="off";b.textContent=on?"🔊":"🔇";b.setAttribute("aria-pressed",String(on));b.setAttribute("aria-label",t("sound"));}
 function paintBar(){
   gear.textContent="⚙ "+t("set");
-  [].forEach.call(menu.querySelectorAll(".pf-line>span"),function(x){x.textContent=t(x.getAttribute("data-k2"));});
+  [].forEach.call(menu.querySelectorAll(".pf-line>span[data-k2]"),function(x){x.textContent=t(x.getAttribute("data-k2"));});
   var h=document.querySelector("#pf-row .pf-home");if(h&&h.textContent!==t("home"))h.textContent=t("home");
   paintSnd();paintBtn();
 }
@@ -133,6 +136,8 @@ function start(){
   document.addEventListener("change",function(e){if(e.target&&e.target.id==="lang")setTimeout(redraw,50);});
   new MutationObserver(redraw).observe(document.documentElement,{attributes:true,attributeFilter:["lang"]});
   gather();paintBar();setTimeout(function(){gather();paintBar();},300);
+  window.PJSK_PROFILE_API={get:get,set:set,close:close,icon:function(){var i=json("pjskProfile").icon;return ICONS.indexOf(i)>=0?i:"";}};
+  (function next(list){if(!list.length)return;var sc=document.createElement("script");sc.src=BASE+list[0];sc.onload=sc.onerror=function(){next(list.slice(1));};document.head.appendChild(sc);})(["firebase-config.js","friends.js"]);
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start);else start();
 })();
