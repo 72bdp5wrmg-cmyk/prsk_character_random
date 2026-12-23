@@ -253,7 +253,7 @@ function start(){
   });
   window.addEventListener("pjskname",function(){clearTimeout(start.h);start.h=setTimeout(function(){if(F.uid&&myName()){ensureUser().catch(function(){});presence();}},800);});
   var p=location.pathname;
-  if(READY&&!/(oshi|oshi26|uta|taisen|privacy)\.html$/.test(p)){
+  if(READY&&!/privacy\.html$/.test(p)){
     online=el("details");online.id="fr-online";online.setAttribute("data-noi18n","");
     var rowEl=document.getElementById("pf-row");rowEl.parentNode.insertBefore(online,rowEl.nextSibling);
     load().then(paint).catch(function(){online.hidden=true;});
