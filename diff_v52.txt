@@ -1,0 +1,81 @@
+diff --git a/uta.html b/uta.html
+index 92222f2..d0d01a0 100644
+--- a/uta.html
++++ b/uta.html
+@@ -568 +568 @@ var UNITS=["Leo/need","MORE MORE JUMP!","Vivid BAD SQUAD","ワンダーランズ
+-var KIND={who:[0.08,0],diff:[0.1,0.3],vocal:[0.08,0.25],banner:[0.07,0.2],mood:[0.2,0.15],mv:[0.08,0.12],len:[0.2,0.3],cred:[0.08,0.4],unit:[0.06,0.1],nw:[0.1,0.2],comp:[0.08,0.3],year:[0.2,0.3]};
++var KIND={hard:[0.2,0.15],who:[0.08,0],color:[0.22,0.15],diff:[0.1,0.3],vocal:[0.08,0.25],banner:[0.07,0.2],mood:[0.2,0.15],mv:[0.08,0.12],len:[0.2,0.3],cred:[0.08,0.4],unit:[0.06,0.1],nw:[0.1,0.2],comp:[0.08,0.3],year:[0.2,0.3]};
+@@ -574,9 +574,12 @@ add("who","who","どのユニットが歌っていますか？",function(s){var
+-add("nw","nw","プロセカのために書き下ろされた曲?",function(s){return s.nw===1;});
+-add("m3","mv","3DMVがある曲?",function(s){return s.mv&1;});
+-add("m2","mv","2DMVがある曲?",function(s){return s.mv&2;});
+-add("mo","mv","原曲MVがある曲?",function(s){return s.mv&4;});
+-add("still","mv","MVがない(静止画だけの)曲?",function(s){return s.mv===0;});
+-add("lc","cred","作詞と作曲が同じ人?",function(s){return s.lc===1;});
+-add("m32","mv","3DMVと2DMVの両方がある曲?",function(s){return (s.mv&3)===3;});
+-[27,28,29,30,31].forEach(function(l){add("lv"+l,"diff","MASTERの難易度は"+l+"以下?",function(s){return s.lv<=l;},"だいたいで大丈夫です。");});
+-add("ap","diff","APPENDの譜面がある曲?",function(s){return s.ap===1;});
++/* イメージカラー: ジャケット画像の色を数えて作った表。並びは 赤・青・緑・黄色オレンジ・ピンク・紫・白・黒。1=その色 2=どちらとも言える 0=ちがう */
++var COL={"1":"01002000","2":"01000100","3":"01000002","6":"01020020","8":"01000000","10":"00010000","11":"02200010","13":"00001000","15":"00021020","18":"01000002","19":"00001010","21":"00010000","22":"00000012","26":"00010002","27":"00022010","28":"00120000","36":"02002100","38":"01000010","41":"0
++["赤","青","緑","黄色・オレンジ","ピンク","紫","白","黒"].forEach(function(n,i){add("col"+i,"color","イメージカラーは「"+n+"」?",function(s){var c=COL[s.id];return c?+c.charAt(i):2;},"ジャケットの色のイメージで選んでね。");});
++/* 楽曲コンテスト「プロセカNEXT」で採用された曲 */
++var NEXT={};[82, 128, 137, 151, 165, 185, 197, 215, 227, 254, 274, 292, 314, 338, 332, 359, 364, 380, 382, 399, 408, 425, 426, 446, 444, 468, 481, 496, 504, 512, 517, 526, 532, 545, 553, 569, 565, 587, 588, 608, 626, 633, 636, 655, 656, 677, 678, 696, 697, 720, 732, 737, 738, 757, 758, 802, 805, 82
++add("nw","nw","プロセカのために作られた新しい曲ですか？",function(s){return s.nw===1||NEXT[s.id]===1;},"ゲーム用に作られた曲です。プロセカNEXTの曲もふくみます。");
++add("m3","mv","3DのキャラがおどるMVはありますか？",function(s){return s.mv&1;},"ゲームの「3DMV」のことです。");
++add("m2","mv","2DのキャラのMVはありますか？",function(s){return (s.mv&2)?1:0;},"ゲームの「2DMV」のことです。");
++add("m32","mv","3Dと2D、両方のMVがありますか？",function(s){return (s.mv&3)===3;});
++/* むずかしいと思うか: MASTERのレベルが31以上=はい、28以下=いいえ、29・30=どちらとも言える */
++add("hard","hard","世間的に見て、この曲はむずかしいと思いますか？",function(s){return s.lv>=31?1:s.lv<=28?0:2;},"みんながどう感じそうかで選んでね。");
++add("ap","diff","APPENDという難易度はありますか？",function(s){return s.ap===1;},"MASTERとは別に追加された、むずかしい譜面です。");
+@@ -584 +587 @@ var NAMES=["星乃一歌", "天馬咲希", "望月穂波", "日野森志歩", "
+-NAMES.forEach(function(nm,k){add("v"+k,"vocal","「"+nm+"」が歌うバージョンがある曲?",function(s){return (s.sg>>k)&1;},"アナザーボーカルもふくみます。");});
++NAMES.forEach(function(nm,k){add("v"+k,"vocal","「"+nm+"」が歌っている？",function(s){return (s.sg>>k)&1;},"ほかの人が歌うバージョン(アナザーボーカル)もふくみます。");});
+@@ -587,13 +590,13 @@ NAMES.slice(0,20).forEach(function(nm,k){add("b"+k,"banner","「"+nm+"」の書
+-add("md0","mood","恋の歌?",function(s){var v=s.md.charAt(0);return v==="1"?1:v==="0"?0:2;},"聴いた印象で選んでね。");
+-add("md1","mood","別れや失恋の歌?",function(s){var v=s.md.charAt(1);return v==="1"?1:v==="0"?0:2;},"聴いた印象で選んでね。");
+-add("md2","mood","夢や目標に向かう歌?",function(s){var v=s.md.charAt(2);return v==="1"?1:v==="0"?0:2;},"聴いた印象で選んでね。");
+-add("md3","mood","友だちや仲間の歌?",function(s){var v=s.md.charAt(3);return v==="1"?1:v==="0"?0:2;},"聴いた印象で選んでね。");
+-add("md4","mood","悩みや苦しさを歌っている?",function(s){var v=s.md.charAt(4);return v==="1"?1:v==="0"?0:2;},"聴いた印象で選んでね。");
+-add("md5","mood","聴くと前向きになれる曲?",function(s){var v=s.md.charAt(5);return v==="1"?1:v==="0"?0:2;},"聴いた印象で選んでね。");
+-add("md6","mood","物語のような歌詞?",function(s){var v=s.md.charAt(6);return v==="1"?1:v==="0"?0:2;},"聴いた印象で選んでね。");
+-add("md7","mood","テンポが速い曲?",function(s){var v=s.md.charAt(7);return v==="1"?1:v==="0"?0:2;},"聴いた印象で選んでね。");
+-add("md8","mood","しっとりした曲?",function(s){var v=s.md.charAt(8);return v==="1"?1:v==="0"?0:2;},"聴いた印象で選んでね。");
+-add("md9","mood","ダークな世界観?",function(s){var v=s.md.charAt(9);return v==="1"?1:v==="0"?0:2;},"聴いた印象で選んでね。");
+-add("md10","mood","かわいい雰囲気の曲?",function(s){var v=s.md.charAt(10);return v==="1"?1:v==="0"?0:2;},"聴いた印象で選んでね。");
+-add("md11","mood","ライブでみんなが盛り上がりそう?",function(s){var v=s.md.charAt(11);return v==="1"?1:v==="0"?0:2;},"聴いた印象で選んでね。");
+-add("md12","mood","夜のイメージ?",function(s){var v=s.md.charAt(12);return v==="1"?1:v==="0"?0:2;},"聴いた印象で選んでね。");
++add("md0","mood","恋の歌ですか？",function(s){var v=s.md.charAt(0);return v==="1"?1:v==="0"?0:2;},"聴いた印象で選んでね。");
++add("md1","mood","別れや失恋の歌ですか？",function(s){var v=s.md.charAt(1);return v==="1"?1:v==="0"?0:2;},"聴いた印象で選んでね。");
++add("md2","mood","夢や目標をめざす歌ですか？",function(s){var v=s.md.charAt(2);return v==="1"?1:v==="0"?0:2;},"聴いた印象で選んでね。");
++add("md3","mood","友だちや仲間の歌ですか？",function(s){var v=s.md.charAt(3);return v==="1"?1:v==="0"?0:2;},"聴いた印象で選んでね。");
++add("md4","mood","なやみや、つらい気持ちの歌ですか？",function(s){var v=s.md.charAt(4);return v==="1"?1:v==="0"?0:2;},"聴いた印象で選んでね。");
++add("md5","mood","聴くと元気が出る曲ですか？",function(s){var v=s.md.charAt(5);return v==="1"?1:v==="0"?0:2;},"聴いた印象で選んでね。");
++add("md6","mood","歌詞がお話のようになっていますか？",function(s){var v=s.md.charAt(6);return v==="1"?1:v==="0"?0:2;},"聴いた印象で選んでね。");
++add("md7","mood","テンポが速い曲ですか？",function(s){var v=s.md.charAt(7);return v==="1"?1:v==="0"?0:2;},"聴いた印象で選んでね。");
++add("md8","mood","ゆっくりで、静かな曲ですか？",function(s){var v=s.md.charAt(8);return v==="1"?1:v==="0"?0:2;},"聴いた印象で選んでね。");
++add("md9","mood","暗くて、こわい感じの曲ですか？",function(s){var v=s.md.charAt(9);return v==="1"?1:v==="0"?0:2;},"聴いた印象で選んでね。");
++add("md10","mood","かわいい感じの曲ですか？",function(s){var v=s.md.charAt(10);return v==="1"?1:v==="0"?0:2;},"聴いた印象で選んでね。");
++add("md11","mood","ライブで盛り上がりそうな曲ですか？",function(s){var v=s.md.charAt(11);return v==="1"?1:v==="0"?0:2;},"聴いた印象で選んでね。");
++add("md12","mood","夜を思いうかべる曲ですか？",function(s){var v=s.md.charAt(12);return v==="1"?1:v==="0"?0:2;},"聴いた印象で選んでね。");
+@@ -602 +605 @@ add("md12","mood","夜のイメージ?",function(s){var v=s.md.charAt(12);return
+-  a.forEach(function(k,i){add("c"+i,"comp","作曲は「"+k+"」?",function(s){return s.c===k;});Q[Q.length-1].who=k;});})();
++  a.forEach(function(k,i){add("c"+i,"comp","曲を作ったのは「"+k+"」ですか？",function(s){return s.c===k;});Q[Q.length-1].who=k;});})();
+@@ -629,0 +633 @@ function decide(ans,ex,seed){
++  var ncol=0;for(i=0;i<ans.length;i++){if(Q[ans[i].q].kind==="color"){ncol++;}}
+@@ -632 +636 @@ function decide(ans,ex,seed){
+-    if(used[q]||Q[q].kind==="banner"||Q[q].kind==="who"){continue;}
++    if(used[q]||Q[q].kind==="banner"||Q[q].kind==="who"||(Q[q].kind==="color"&&ncol>=2)){continue;}
+@@ -644,0 +649,2 @@ function decide(ans,ex,seed){
++  /* 色の質問を、4問目に1回は聞く */
++  if(n===3&&!ncol){var cq=-1,cb=-1;for(q=0;q<Q.length;q++){if(Q[q].kind!=="color"||used[q]){continue;}var y=0,no=0;for(i=0;i<N;i++){if(T[q][i]===1){y+=p[i];}else if(T[q][i]===0){no+=p[i];}}var h=y+no>0?h2(y/(y+no))*(y+no):0;if(h>cb){cb=h;cq=q;}}if(cq>=0){return {act:"ask",q:cq,p:p};}}
+@@ -1624,2 +1630,2 @@ window.OSHI_FB={
+-  var U={"楽曲": ["Song", "樂曲", "악곡"], "アキネーター": ["Akinator", "猜謎王", "아키네이터"], "【プロセカ】楽曲アキネーター": ["[PJSK] Song Akinator", "【世界計畫】樂曲猜謎王", "[프로세카] 악곡 아키네이터"], "今思い浮かべているプ�
+-  var U={"楽曲": ["Song", "樂曲", "악곡"], "アキネーター": ["Akinator", "猜謎王", "아키네이터"], "【プロセカ】楽曲アキネーター": ["[PJSK] Song Akinator", "【世界計畫】樂曲猜謎王", "[프로세카] 악곡 아키네이터"], "今思い浮かべているプ�
++  var U={"楽曲": ["Song", "樂曲", "악곡"], "アキネーター": ["Akinator", "猜謎王", "아키네이터"], "【プロセカ】楽曲アキネーター": ["[PJSK] Song Akinator", "【世界計畫】樂曲猜謎王", "[프로세카] 악곡 아키네이터"], "今思い浮かべているプ�
++  var U={"楽曲": ["Song", "樂曲", "악곡"], "アキネーター": ["Akinator", "猜謎王", "아키네이터"], "【プロセカ】楽曲アキネーター": ["[PJSK] Song Akinator", "【世界計畫】樂曲猜謎王", "[프로세카] 악곡 아키네이터"], "今思い浮かべているプ�
+@@ -1653 +1659 @@ window.OSHI_FB={
+-    [/^作曲は「(.*)」\?$/,function(m,i){return ["Was it composed by "+m[1]+"?","作曲是「"+m[1]+"」嗎？","작곡이 '"+m[1]+"'인가요?"][i];}],
++    [/^曲を作ったのは「(.*)」ですか？$/,function(m,i){return ["Was it composed by "+m[1]+"?","作曲是「"+m[1]+"」嗎？","작곡이 '"+m[1]+"'인가요?"][i];}],
+@@ -1660 +1666 @@ window.OSHI_FB={
+-    [/^作曲は「(.*)」\?$/,function(m,i){return ["Was it composed by "+m[1]+"?","作曲是「"+m[1]+"」嗎？","작곡이 '"+m[1]+"'인가요?"][i];}],
++    [/^曲を作ったのは「(.*)」ですか？$/,function(m,i){return ["Was it composed by "+m[1]+"?","作曲是「"+m[1]+"」嗎？","작곡이 '"+m[1]+"'인가요?"][i];}],
