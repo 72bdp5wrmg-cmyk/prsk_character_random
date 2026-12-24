@@ -1374,6 +1374,7 @@ var MINQ = 5;            /* 質問の数の下限(これより前には予想し
 var MAXQ = 30;           /* 質問の数の上限(これに達したら、いちばん有力な子を予想する) */
 var DK_MULT = 0.45;      /* 「わからない」が出るたびに、同じ種類の質問の優先度に掛ける数 */
 var MAX_WRONG = 3;       /* 「ちがう」を何回まで受けつけるか(これを超えたら降参して正解を聞く) */
+var FIRST_NEAR = 0.25;   /* 1問目だけの幅(広いほど、いろいろな質問で始まる) */
 var NEAR = 0.8;          /* いちばん価値の高い質問の 80% 以上の価値がある質問の中から、乱数の種でひとつ選ぶ(毎回ちがう質問になる) */
 
 function groupMult(answers) {
@@ -1404,7 +1405,8 @@ function nextQuestion(answers, p, force, pool, seed) {
   }
   if (best < 0 || !(force || bestScore > 0.01)) { return -1; }
   if (typeof seed === "number" && isFinite(seed)) {
-    near = near.filter(function (x) { return x.sc >= NEAR * bestScore; });
+    var r = answers.length ? NEAR : FIRST_NEAR;   /* 1問目は、もっと広い中から選ぶ(毎回同じ質問で始まらないように) */
+    near = near.filter(function (x) { return x.sc >= r * bestScore; });
     near.sort(function (a, b) { return b.sc - a.sc || a.q - b.q; });
     return near[mix(seed, answers.length) % near.length].q;
   }
