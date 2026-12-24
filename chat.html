@@ -29,11 +29,14 @@ label.pick input{width:20px;height:20px}
 .msg.me{margin-left:auto;text-align:right}
 .msg.me span{background:#d9ccff}
 .msg button{font-size:11px;padding:2px 8px;margin:2px 0 0 4px}
+.msg small button.who{font-size:13px;padding:4px 10px;margin:0 0 2px}
 #send{display:flex;gap:6px;margin-top:8px}
 #send input{flex:1}
 .dot{font-weight:700;color:#777;font-size:12px}.dot.on{color:#14803c}
 #note{min-height:1.4em;text-align:center;margin:4px 0;color:#ffe08a}
 footer{text-align:center;margin-top:32px;font-size:14px}footer a{color:#cfc6e8}
+/* ほかのページの上に重ねて開いたとき */
+html.pj-embed main{padding:4px 10px 12px}html.pj-embed h1,html.pj-embed a.top,html.pj-embed footer,html.pj-embed #lang{display:none}html.pj-embed .card{margin:8px 0}html.pj-embed #msgs{height:42vh;min-height:150px}
 </style>
 </head>
 <body>
@@ -161,7 +164,9 @@ function paintMsgs(isNew){
     var m=msgs[k];if(!m||S().blocks[m.u])return;n++;
     var mine=m.u===S().uid,d=el("div","msg"+(mine?" me":""));
     var time=new Date(m.t||0),hm=(time.getMonth()+1)+"/"+time.getDate()+" "+time.getHours()+":"+("0"+time.getMinutes()).slice(-2);
-    d.appendChild(el("small","",(mine?"":(cur.type==="all"?(m.i||"👤")+" ":"")+who(m.u,m)+"　")+hm));
+    if(cur.type==="all"&&!mine){ /* 全体チャット: 名前とアイコンを押すと、プロフィール */
+      var head=el("small"),nm=who(m.u,m);head.appendChild(btn((m.i||"👤")+" "+nm,function(){FR().profile(m.u,nm,m.i);},"who"));head.appendChild(document.createTextNode("　"+hm));d.appendChild(head);
+    }else d.appendChild(el("small","",(mine?"":who(m.u,m)+"　")+hm));
     d.appendChild(el("span","",clean(m.m,100)));
     var tools=el("div","");
     function remove(){D().remove(ref(p+"/"+k)).catch(fail);}
@@ -297,6 +302,11 @@ function draw(v){
 function saved(){try{return localStorage.getItem("pjskLang")||"ja";}catch(e){return "ja";}}
 sel.addEventListener("change",function(){try{localStorage.setItem("pjskLang",sel.value);}catch(e){}draw(sel.value);});
 window.addEventListener("pageshow",function(){draw(saved());});
+/* 重ねて開いているとき: 外側のページで言語を変えたり、フレンド機能を始めたりしたら合わせる */
+if(/[?&]embed=1(&|$)/.test(location.search)&&window.parent!==window){
+  document.documentElement.classList.add("pj-embed");
+  window.addEventListener("storage",function(e){if(e.key==="pjskLang")draw(saved());else if(e.key==="pjskFr")location.reload();});
+}
 draw(saved());
 })();
 </script>
