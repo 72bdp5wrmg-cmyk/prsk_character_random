@@ -76,7 +76,8 @@ function load(){
 }
 function signIn(){
   if(starting)return starting;
-  starting=load().then(function(m){return m.auth.signInAnonymously(m.auth.getAuth(m.app));}).then(function(c){
+  /* Googleでログイン中なら、そのまま使う(匿名で入り直すと、アカウントが外れるため) */
+  starting=load().then(function(m){var a=m.auth.getAuth(m.app);return a.authStateReady().then(function(){return a.currentUser?{user:a.currentUser}:m.auth.signInAnonymously(a);});}).then(function(c){
     F.uid=c.user.uid;return ensureUser();
   }).then(function(){
     [["requests","reqs"],["friends","friends"],["blocks","blocks"],["invites","invites"]].forEach(function(x){
@@ -281,7 +282,7 @@ function paintMates(){
   after.hidden=!n;
 }
 var mateSig="";
-window.PJSK_FR={ready:READY,state:F,started:function(){return !!F.uid;},lang:lang,open:function(){if(back)open();},profile:profile,ref:ref,db:function(){return D;},isOnline:isOnline,name:myName,icon:myIcon,clean:clean,bad:badText,block:block};
+window.PJSK_FR={load:load,offline:function(){if(!conn||!F.uid)return Promise.resolve();return D.remove(ref("online/"+F.uid+"/"+conn)).catch(function(){});},ready:READY,state:F,started:function(){return !!F.uid;},lang:lang,open:function(){if(back)open();},profile:profile,ref:ref,db:function(){return D;},isOnline:isOnline,name:myName,icon:myIcon,clean:clean,bad:badText,block:block};
 function paint(){
   if(!back)return;
   var g=document.getElementById("pf-gear");if(g)g.classList.toggle("fr-new",Object.keys(F.reqs).length>0);

@@ -191,8 +191,8 @@ function start(){
   document.addEventListener("change",function(e){if(e.target&&e.target.id==="lang")setTimeout(redraw,50);});
   new MutationObserver(redraw).observe(document.documentElement,{attributes:true,attributeFilter:["lang"]});
   gather();paintBar();setTimeout(function(){gather();paintBar();},300);
-  window.PJSK_PROFILE_API={get:get,set:set,close:close,openChat:openChat,card:card,cardView:cardView,icon:function(){var i=json("pjskProfile").icon;return ICONS.indexOf(i)>=0?i:"";}};
-  (function next(list){if(!list.length)return;var sc=document.createElement("script");sc.src=BASE+list[0];sc.onload=sc.onerror=function(){next(list.slice(1));};document.head.appendChild(sc);})(["firebase-config.js","friends.js"]);
+  window.PJSK_PROFILE_API={get:get,set:set,del:function(k){delete mem[k];try{localStorage.removeItem(k);}catch(e){}},close:close,openChat:openChat,card:card,cardView:cardView,icon:function(){var i=json("pjskProfile").icon;return ICONS.indexOf(i)>=0?i:"";}};
+  (function next(list){if(!list.length)return;var sc=document.createElement("script");sc.src=BASE+list[0];sc.onload=sc.onerror=function(){next(list.slice(1));};document.head.appendChild(sc);})(["firebase-config.js","friends.js","account.js"]);
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start);else start();
 })();
