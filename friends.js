@@ -48,6 +48,7 @@ function clean(s,n){return String(s||"").replace(/[\u0000-\u001f\u007f\u200b-\u2
 function badText(s){return /https?:|www\.|@|＠|[0-9０-９]{7,}/i.test(s);}
 function myName(){var n=clean(P.get("pjskName"),10);return badText(n)?"":n;}
 function myIcon(){return P.icon()||"👤";}
+var gone=false; /* アカウント削除中は、何も書き直さない */
 var F={uid:null,code:"",reqs:{},friends:{},blocks:{},online:{},invites:{},offset:0},D,db,conn,beat,starting=null,view={k:"home"},flash="";
 function started(){return P.get("pjskFr")==="1";}
 function visible(){return P.get("pjskOnline")==="on";}
@@ -92,6 +93,7 @@ function signIn(){
 /* フレンドコード: まぎらわしい字を除いた8文字 */
 function newCode(){var a="ABCDEFGHJKLMNPQRSTUVWXYZ23456789",r=new Uint8Array(8),s="",i;crypto.getRandomValues(r);for(i=0;i<8;i++)s+=a[r[i]%32];return s;}
 function ensureUser(){
+  if(gone)return Promise.resolve();
   return D.get(ref("users/"+F.uid)).then(function(s){
     var u=s.val();
     if(u&&u.c){F.code=u.c;return D.set(ref("users/"+F.uid),{n:myName()||u.n,i:myIcon(),c:u.c});}
@@ -101,7 +103,7 @@ function ensureUser(){
 }
 /* オンライン表示を「オン」にしている間だけ、一覧に名前を出す。閉じると消える */
 function presence(){
-  if(!F.uid)return;
+  if(!F.uid||gone)return;
   if(!conn)conn=D.push(ref("online/"+F.uid)).key;
   var r=ref("online/"+F.uid+"/"+conn);
   if(visible()&&myName()){D.onDisconnect(r).remove();D.set(r,{n:myName(),i:myIcon(),t:D.serverTimestamp()}).catch(function(){});}
@@ -110,7 +112,7 @@ function presence(){
 /* プロフィール(ひとこと・実績)は、本人が「見せる」をオンにしたときだけ cards に置く。オフにすると消す */
 function shares(){return P.get("pjskCard")==="on";}
 function publishCard(){
-  if(!F.uid||!P.card)return Promise.resolve();
+  if(gone||!F.uid||!P.card)return Promise.resolve();
   if(!shares())return D.remove(ref("cards/"+F.uid));
   var c=P.card();c.b=clean(c.b,30);if(badText(c.b))c.b="";
   return D.set(ref("cards/"+F.uid),c);
@@ -139,6 +141,44 @@ function block(o,n){
 function report(from){
   var r=F.reqs[from];if(!r)return;
   D.set(D.push(ref("friendReports")),{by:F.uid,of:from,n:r.n,m:r.m,t:D.serverTimestamp()}).then(function(){return block(from,r.n);}).then(function(){say("reported");},function(){say("neterr");});
+}
+
+/* ---- アカウント削除: 本人が消せるものを全部消す。1つでも消せなければ失敗にして、もう一度できるようにする ----
+   通報の記録と、相手がまだ承認していない申請・フレンドでなくなった人とのチャットは、ここからは探せないので残る */
+function erase(uid){
+  gone=true;clearInterval(beat);
+  function val(p){return D.get(ref(p)).then(function(s){return s.val()||{};});}
+  function del(p){return D.remove(ref(p));}
+  function each(o,fn){return Object.keys(o).reduce(function(q,k){return q.then(function(){return fn(k,o[k]);});},Promise.resolve());}
+  function mine(path){return val(path).then(function(m){return each(m,function(k,v){if(v&&v.u===uid)return del(path+"/"+k);});});}
+  return load().then(function(){
+    return val("friends/"+uid).then(function(fr){return each(fr,function(o){
+      return mine("dm/"+(uid<o?uid+"/"+o:o+"/"+uid)).then(function(){var u={};u["friends/"+uid+"/"+o]=null;u["friends/"+o+"/"+uid]=null;return D.update(ref("/"),u);});
+    });});
+  }).then(function(){
+    return val("myGroups/"+uid).then(function(gs){return each(gs,function(g){
+      /* 読めない(外された・消された)グループは、自分の一覧からだけ消す */
+      return val("groups/"+g+"/o").then(function(o){
+        if(o===uid){
+          return val("groups/"+g+"/m").then(function(m){var u={};Object.keys(m).forEach(function(x){u["myGroups/"+x+"/"+g]=null;});u["myGroups/"+uid+"/"+g]=null;return D.update(ref("/"),u);}).then(function(){return del("groups/"+g);});
+        }
+        return mine("groups/"+g+"/msgs").then(function(){return del("groups/"+g+"/m/"+uid);}).then(function(){return del("myGroups/"+uid+"/"+g);});
+      },function(){return del("myGroups/"+uid+"/"+g);});
+    });});
+  }).then(function(){
+    /* 全体チャットは、まだ使われていないと読めないことがある */
+    return D.get(ref("world")).then(function(s){return each(s.val()||{},function(k,v){if(v&&v.u===uid)return del("world/"+k);});},function(){});
+  }).then(function(){
+    return val("requests/"+uid).then(function(r){return each(r,function(k){return del("requests/"+uid+"/"+k);});});
+  }).then(function(){
+    return val("invites/"+uid).then(function(r){return each(r,function(k){return del("invites/"+uid+"/"+k);});});
+  }).then(function(){
+    return val("blocks/"+uid).then(function(r){return each(r,function(k){return del("blocks/"+uid+"/"+k);});});
+  }).then(function(){
+    return val("worldLast/"+uid).then(function(w){if(w.t)return del("worldLast/"+uid);});
+  }).then(function(){return del("cards/"+uid);}).then(function(){return del("online/"+uid);}).then(function(){
+    return val("users/"+uid).then(function(u){return (u.c?del("codes/"+u.c):Promise.resolve()).then(function(){return del("users/"+uid);});});
+  }).catch(function(e){gone=false;throw e;});
 }
 
 /* ---- 画面 ---- */
@@ -282,7 +322,7 @@ function paintMates(){
   after.hidden=!n;
 }
 var mateSig="";
-window.PJSK_FR={load:load,offline:function(){if(!conn||!F.uid)return Promise.resolve();return D.remove(ref("online/"+F.uid+"/"+conn)).catch(function(){});},ready:READY,state:F,started:function(){return !!F.uid;},lang:lang,open:function(){if(back)open();},profile:profile,ref:ref,db:function(){return D;},isOnline:isOnline,name:myName,icon:myIcon,clean:clean,bad:badText,block:block};
+window.PJSK_FR={load:load,erase:erase,offline:function(){if(!conn||!F.uid)return Promise.resolve();return D.remove(ref("online/"+F.uid+"/"+conn)).catch(function(){});},ready:READY,state:F,started:function(){return !!F.uid;},lang:lang,open:function(){if(back)open();},profile:profile,ref:ref,db:function(){return D;},isOnline:isOnline,name:myName,icon:myIcon,clean:clean,bad:badText,block:block};
 function paint(){
   if(!back)return;
   var g=document.getElementById("pf-gear");if(g)g.classList.toggle("fr-new",Object.keys(F.reqs).length>0);
