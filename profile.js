@@ -15,7 +15,8 @@ function lang(){if(document.getElementById("lang"))return {en:1,"zh-Hant":2,ko:3
 var T={
 chat:["チャット","Chat","聊天","채팅"],sekai:["セカイチャット","Sekai Chat","世界聊天室","세카이 채팅"],
 edit:["編集する","Edit","編輯","편집"],
-set:["設定","Settings","設定","설정"],home:["← タイトルへ戻る","← Title","← 回標題","← 타이틀로"],sound:["効果音","Sound","音效","효과음"],tr:["翻訳","Language","翻譯","번역"],
+set:["設定","Settings","設定","설정"],home:["← タイトルへ戻る","← Title","← 回標題","← 타이틀로"],sound:["効果音","Sound","音效","효과음"],
+lg:["言語を切り替える","Change language","切換語言","언어 바꾸기"],
 prof:["プロフィール","Profile","個人檔案","프로필"],name:["名前(10文字まで)","Name (up to 10 characters)","名字（最多10字）","이름(10자까지)"],
 note:["名前は「みんなで対戦」で相手に表示されます。本名や連絡先は入れないでね。","Your name is shown to opponents in Versus. Don't enter your real name or contact details.","名字會在對戰中顯示給對手，請勿輸入真名或聯絡方式。","이름은 대전 상대에게 보여요. 본명이나 연락처는 넣지 마세요."],
 icon:["アイコン","Icon","圖示","아이콘"],bio:["ひとこと(30文字まで)","About me (up to 30 characters)","一句話（最多30字）","한마디(30자까지)"],
@@ -65,12 +66,13 @@ function stats(){
   return {draw:num(get("pjskTotal")),chara:Object.keys(c).length,song:Object.keys(s).length,v:{w:num(v.w),l:num(v.l),d:num(v.d)},u:{w:num(u.w),l:num(u.l),d:num(u.d)},ac:num(a.oshi),as:num(a.uta),days:num(a.days)};
 }
 var PILL="box-sizing:border-box;height:36px;min-height:0;margin:0;border:1.5px solid #4a3a7a;border-radius:999px;background:rgba(255,255,255,.95);color:#1d1533;box-shadow:none;text-shadow:none;transform:none;clip-path:none;font:700 13px/1.2 system-ui,sans-serif;cursor:pointer;white-space:nowrap";
-/* 上の1行: 左に「タイトルへ戻る」、右に「⚙設定」。設定の中に 効果音・翻訳・プロフィール */
+/* 上の1行: 左に「タイトルへ戻る」、右に「💭チャット」「国の絵文字(翻訳)」「⚙設定」。設定の中に 効果音・プロフィール */
 var CSS="#pf-row{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:6px 0;position:relative;z-index:100;width:100%;box-sizing:border-box}"
 +"#pf-row .pf-home,#pf-row #tomodes,#pf-gear{"+PILL+";position:static;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:auto;padding:0 12px;text-decoration:none}"
 +"#pf-row .pf-home[hidden],#pf-row #tomodes[hidden]{display:none!important}#pf-row .pf-home::before,#pf-row #tomodes::before,#pf-row .pf-home::after,#pf-row #tomodes::after{display:none}"
 +"#pf-wrap{margin-left:auto;position:relative;display:flex;gap:8px}"
-+"#pf-chat{"+PILL+";position:static;width:44px;padding:0;font-size:18px;display:flex;align-items:center;justify-content:center}"
++"#pf-chat{"+PILL+";position:static;width:auto;min-width:44px;max-width:9.5em;padding:0 10px;display:block;line-height:32px;overflow:hidden;text-overflow:ellipsis}"
++"#pf-lang{"+PILL+";position:static;width:44px;padding:0;font-size:20px;display:flex;align-items:center;justify-content:center;flex:none}#pf-lang[hidden]{display:none}"
 +"#pj-chat{position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(10,6,22,.45);z-index:9050;display:flex;align-items:flex-end;justify-content:center}#pj-chat[hidden]{display:none}"
 +"#pj-chat-box{width:100%;max-width:520px;height:78vh;height:78dvh;display:flex;flex-direction:column;background:#090520;border:1.5px solid #6b5a99;border-bottom:0;border-radius:18px 18px 0 0;overflow:hidden}"
 +"#pj-chat-top{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#fff;color:#1d1533;padding:4px 8px 4px 14px;font:700 15px/1.4 system-ui,sans-serif}"
@@ -79,10 +81,9 @@ var CSS="#pf-row{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:
 +"html.pj-embed #pf-row,html.pj-embed #fr-online,html.pj-embed #fr-toast{display:none!important}"
 +"#pf-menu{position:absolute;right:0;top:42px;width:250px;background:#fff;color:#1d1533;border:1.5px solid #4a3a7a;border-radius:16px;padding:6px 12px;box-shadow:0 10px 28px rgba(0,0,0,.3);font:700 14px/1.4 system-ui,sans-serif;text-align:left}#pf-menu[hidden]{display:none}"
 +".pf-line{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:48px}.pf-line+.pf-line{border-top:1px solid #e4def4}.pf-line>span{white-space:nowrap}"
-+"#pf-menu #snd,#pf-menu #fx-snd,#pf-menu #pf-snd,#pf-menu #lang,#pf-menu #pf-btn{"+PILL+";position:static;float:none;width:auto;min-width:0}"
++"#pf-menu #snd,#pf-menu #fx-snd,#pf-menu #pf-snd,#pf-menu #pf-btn{"+PILL+";position:static;float:none;width:auto;min-width:0}"
 +"#pf-menu #snd,#pf-menu #fx-snd,#pf-menu #pf-snd{width:56px;padding:0;display:flex;align-items:center;justify-content:center;font-size:17px}"
 +"#pf-menu #snd{font-size:0}#pf-menu #snd::before{display:none}#pf-menu #snd::after{content:'🔊';font-size:17px}#pf-menu #snd[aria-pressed=false]::after{content:'🔇'}"
-+"#pf-menu #lang{padding:0 8px;max-width:10em}"
 +"#pf-menu #pf-btn{display:flex;align-items:center;gap:6px;padding:0 12px 0 8px;max-width:160px}#pf-btn i{font-style:normal;font-size:18px}#pf-btn span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}"
 +"#pf-back{position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(10,6,22,.66);z-index:9000;display:flex;align-items:flex-start;justify-content:center;padding:24px 14px;overflow:auto}"
 +"#pf-back[hidden]{display:none}"
@@ -119,11 +120,17 @@ function paintBox(){
 }
 function open(){opener=gear;paintBox();back.hidden=false;back.scrollTop=0;document.getElementById("pf-close").focus({preventScroll:true});}
 function close(){back.hidden=true;paintBtn();if(opener&&opener.focus)opener.focus({preventScroll:true});}
-var gear,menu,chatBtn,chatBack,chatFrame;
+var gear,menu,chatBtn,chatBack,chatFrame,langBtn;
+/* 翻訳: 今の言語の国の絵文字を出し、押すたびに 日本語→English→繁體中文→한국어 と切り替える */
+var LANGS=["ja","en","zh","ko"],FLAGS=["🇯🇵","🇺🇸","🇹🇼","🇰🇷"],NAMES=["日本語","English","繁體中文","한국어"];
+/* 💭の横に出す、セカイチャットの最新の1通(5文字まで) */
+function preview(){var a=Array.from(window.PJSK_WORLD||"");return a.slice(0,5).join("")+(a.length>5?"…":"");}
+function paintLang(){var s=$id("lang");if(!langBtn)return;langBtn.hidden=!s;if(!s)return;var i=Math.max(0,LANGS.indexOf(s.value));langBtn.textContent=FLAGS[i];var l=t("lg")+" ("+NAMES[i]+")";langBtn.setAttribute("aria-label",l);langBtn.title=l;}
+function nextLang(){var s=$id("lang");if(!s)return;s.value=LANGS[(LANGS.indexOf(s.value)+1)%LANGS.length];s.dispatchEvent(new Event("change",{bubbles:true}));paintLang();}
 /* どの画面でも開けるチャット: 今のページの上に、chat.html を重ねて表示する(ページは移動しない)。重ねて開いた側は embed=1 */
 var EMBED=/[?&]embed=1(&|$)/.test(location.search)&&window.parent!==window;
 function paintChat(){
-  if(chatBtn){chatBtn.textContent="💬";chatBtn.setAttribute("aria-label",t("chat"));chatBtn.title=t("chat");}
+  if(chatBtn){var w=preview(),v="💭"+w;if(chatBtn.textContent!==v)chatBtn.textContent=v;var cl=t("sekai")+(w?": "+w:"");chatBtn.setAttribute("aria-label",cl);chatBtn.title=cl;}
   if(chatBack){$id("pj-chat-h").textContent=t("sekai");$id("pj-chat-x").setAttribute("aria-label",t("close"));chatFrame.title=t("sekai");}
 }
 function openChat(hash){
@@ -141,12 +148,12 @@ function openChat(hash){
 }
 function closeChat(){if(chatBack){chatBack.hidden=true;chatBtn.focus({preventScroll:true});}}
 function $id(i){return document.getElementById(i);}
-/* ページごとに別の場所にあるボタンを集める。効果音と翻訳は設定の中、戻るは左端へ */
+/* ページごとに別の場所にあるボタンを集める。効果音は設定の中、戻るは左端へ。翻訳の選択欄は隠して、国の絵文字のボタンから切り替える */
 function gather(){
-  var row=$id("pf-row"),wrap=$id("pf-wrap"),snd=$id("snd")||$id("fx-snd"),ls=menu.querySelector('[data-line="sound"]'),ll=menu.querySelector('[data-line="tr"]');
+  var row=$id("pf-row"),wrap=$id("pf-wrap"),snd=$id("snd")||$id("fx-snd"),ls=menu.querySelector('[data-line="sound"]');
   if(snd){var own=$id("pf-snd");if(own)own.remove();if(snd.parentNode!==ls)ls.appendChild(snd);}
   else if(!$id("pf-snd")){var b=el("button",{type:"button",id:"pf-snd","data-noi18n":""});b.addEventListener("click",function(){set("pjskSound",get("pjskSound")==="off"?"on":"off");paintSnd();});ls.appendChild(b);paintSnd();}
-  var lang=$id("lang");if(lang&&lang.parentNode!==ll)ll.appendChild(lang);ll.style.display=lang?"":"none";
+  var lang=$id("lang");if(lang)lang.style.setProperty("display","none","important");
   var h=$id("nav-title")||document.querySelector("a.back,a.top,a.pf-home");
   /* 入口(タイトル)のページには戻るを出さない */
   if(!h&&location.pathname!=="/"&&location.pathname!=="/index.html")h=el("a",{href:"/"});
@@ -158,7 +165,7 @@ function paintBar(){
   gear.textContent="⚙ "+t("set");
   [].forEach.call(menu.querySelectorAll(".pf-line>span[data-k2]"),function(x){x.textContent=t(x.getAttribute("data-k2"));});
   var h=document.querySelector("#pf-row .pf-home");if(h&&h.textContent!==t("home"))h.textContent=t("home");
-  paintSnd();paintBtn();paintChat();
+  paintSnd();paintBtn();paintChat();paintLang();
 }
 function showMenu(on){menu.hidden=!on;gear.setAttribute("aria-expanded",String(on));}
 function start(){
@@ -166,10 +173,11 @@ function start(){
   var row=el("div",{id:"pf-row"}),wrap=el("div",{id:"pf-wrap"});
   gear=el("button",{type:"button",id:"pf-gear","aria-expanded":"false","aria-controls":"pf-menu","data-noi18n":""});
   menu=el("div",{id:"pf-menu"});menu.hidden=true;
-  ["sound","tr","prof"].forEach(function(k){var d=el("div",{"class":"pf-line","data-line":k});d.appendChild(el("span",{"data-k2":k,"data-noi18n":""}));menu.appendChild(d);});
+  ["sound","prof"].forEach(function(k){var d=el("div",{"class":"pf-line","data-line":k});d.appendChild(el("span",{"data-k2":k,"data-noi18n":""}));menu.appendChild(d);});
   btn=el("button",{type:"button",id:"pf-btn","aria-haspopup":"dialog","data-noi18n":""});menu.querySelector('[data-line="prof"]').appendChild(btn);
   if(!EMBED&&!/chat\.html$/.test(location.pathname)){chatBtn=el("button",{type:"button",id:"pf-chat","aria-haspopup":"dialog","data-noi18n":""});chatBtn.addEventListener("click",function(){showMenu(false);openChat();});wrap.appendChild(chatBtn);}
   if(EMBED)document.documentElement.classList.add("pj-embed");
+  if(!EMBED){langBtn=el("button",{type:"button",id:"pf-lang","data-noi18n":""});langBtn.hidden=true;langBtn.addEventListener("click",function(){showMenu(false);nextLang();});wrap.appendChild(langBtn);}
   wrap.appendChild(gear);wrap.appendChild(menu);row.appendChild(wrap);
   var host=document.querySelector("main")||document.body;host.insertBefore(row,host.firstChild);
   back=el("div",{id:"pf-back","data-noi18n":""});back.hidden=true;back.appendChild(el("div",{id:"pf-box",role:"dialog","aria-modal":"true","aria-labelledby":"pf-h"}));document.body.appendChild(back);
@@ -179,7 +187,7 @@ function start(){
   document.addEventListener("click",function(e){if(!menu.hidden&&!wrap.contains(e.target))showMenu(false);},true);
   document.addEventListener("keydown",function(e){if(e.key==="Escape"){if(chatBack&&!chatBack.hidden)closeChat();else if(!back.hidden)close();else if(!menu.hidden){showMenu(false);gear.focus();}}if(back.contains(e.target))e.stopPropagation();},true);
   function redraw(){paintBar();if(!back.hidden)paintBox();}
-  window.addEventListener("pjsklang",redraw);window.addEventListener("pageshow",redraw);
+  window.addEventListener("pjskworld",paintChat);window.addEventListener("pjsklang",redraw);window.addEventListener("pageshow",redraw);
   document.addEventListener("change",function(e){if(e.target&&e.target.id==="lang")setTimeout(redraw,50);});
   new MutationObserver(redraw).observe(document.documentElement,{attributes:true,attributeFilter:["lang"]});
   gather();paintBar();setTimeout(function(){gather();paintBar();},300);

@@ -52,6 +52,12 @@ var F={uid:null,code:"",reqs:{},friends:{},blocks:{},online:{},invites:{},offset
 function started(){return P.get("pjskFr")==="1";}
 function visible(){return P.get("pjskOnline")==="on";}
 function ref(p){return D.ref(db,p);}
+/* 右上の💭に出す、セカイチャット(全体)の最新の1通。ブロックした人と、出してはいけない文字は飛ばす */
+function worldTop(){
+  var w=F.world||{},k=Object.keys(w).sort(),i,m,x="";
+  for(i=k.length-1;i>=0;i--){m=w[k[i]];if(!m||F.blocks[m.u])continue;x=clean(m.m,100);if(x&&!badText(x))break;x="";}
+  if(window.PJSK_WORLD!==x){window.PJSK_WORLD=x;window.dispatchEvent(new Event("pjskworld"));}
+}
 function isOnline(uid){var o=F.online[uid],now=Date.now()+F.offset,k;for(k in o||{}){if(o[k]&&now-o[k].t<150000)return o[k];}return null;}
 
 /* ---- 接続 ---- */
@@ -74,8 +80,9 @@ function signIn(){
     F.uid=c.user.uid;return ensureUser();
   }).then(function(){
     [["requests","reqs"],["friends","friends"],["blocks","blocks"],["invites","invites"]].forEach(function(x){
-      D.onValue(ref(x[0]+"/"+F.uid),function(s){F[x[1]]=s.val()||{};paint();},function(){});
+      D.onValue(ref(x[0]+"/"+F.uid),function(s){F[x[1]]=s.val()||{};if(x[1]==="blocks")worldTop();paint();},function(){});
     });
+    D.onValue(D.query(ref("world"),D.orderByKey(),D.limitToLast(10)),function(s){F.world=s.val()||{};worldTop();},function(){F.world={};worldTop();});
     presence();publishCard().catch(function(){});beat=setInterval(function(){presence();paint();},60000);paint();
   });
   starting.catch(function(){starting=null;});
