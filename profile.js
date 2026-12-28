@@ -72,6 +72,7 @@ var CSS="#pf-row{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:
 +"#pf-row .pf-home[hidden],#pf-row #tomodes[hidden]{display:none!important}#pf-row .pf-home::before,#pf-row #tomodes::before,#pf-row .pf-home::after,#pf-row #tomodes::after{display:none}"
 +"#pf-wrap{margin-left:auto;position:relative;display:flex;gap:8px}"
 +"#pf-chat{"+PILL+";position:static;width:auto;min-width:44px;max-width:9.5em;padding:0 10px;display:block;line-height:32px;overflow:hidden;text-overflow:ellipsis}"
++"#pf-chat.pf-new{position:relative;box-shadow:0 0 0 2px #ff3b5c}#pf-chat.pf-new::after{content:'';position:absolute;top:3px;right:3px;width:9px;height:9px;border-radius:50%;background:#ff3b5c}"
 +"#pf-lang{"+PILL+";position:static;width:44px;padding:0;font-size:20px;display:flex;align-items:center;justify-content:center;flex:none}#pf-lang[hidden]{display:none}"
 +"#pj-chat{position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(10,6,22,.45);z-index:9050;display:flex;align-items:flex-end;justify-content:center}#pj-chat[hidden]{display:none}"
 +"#pj-chat-box{width:100%;max-width:520px;height:78vh;height:78dvh;display:flex;flex-direction:column;background:#090520;border:1.5px solid #6b5a99;border-bottom:0;border-radius:18px 18px 0 0;overflow:hidden}"
@@ -130,7 +131,7 @@ function nextLang(){var s=$id("lang");if(!s)return;s.value=LANGS[(LANGS.indexOf(
 /* どの画面でも開けるチャット: 今のページの上に、chat.html を重ねて表示する(ページは移動しない)。重ねて開いた側は embed=1 */
 var EMBED=/[?&]embed=1(&|$)/.test(location.search)&&window.parent!==window;
 function paintChat(){
-  if(chatBtn){var w=preview(),v="💭"+w;if(chatBtn.textContent!==v)chatBtn.textContent=v;var cl=t("sekai")+(w?": "+w:"");chatBtn.setAttribute("aria-label",cl);chatBtn.title=cl;}
+  if(chatBtn){var w=preview(),v="💭"+w;if(chatBtn.textContent!==v)chatBtn.textContent=v;var nw=!!window.PJSK_UNREAD;chatBtn.classList.toggle("pf-new",nw);var cl=(nw?"● ":"")+t("sekai")+(w?": "+w:"");chatBtn.setAttribute("aria-label",cl);chatBtn.title=cl;}
   if(chatBack){$id("pj-chat-h").textContent=t("sekai");$id("pj-chat-x").setAttribute("aria-label",t("close"));chatFrame.title=t("sekai");}
 }
 function openChat(hash){
@@ -187,7 +188,7 @@ function start(){
   document.addEventListener("click",function(e){if(!menu.hidden&&!wrap.contains(e.target))showMenu(false);},true);
   document.addEventListener("keydown",function(e){if(e.key==="Escape"){if(chatBack&&!chatBack.hidden)closeChat();else if(!back.hidden)close();else if(!menu.hidden){showMenu(false);gear.focus();}}if(back.contains(e.target))e.stopPropagation();},true);
   function redraw(){paintBar();if(!back.hidden)paintBox();}
-  window.addEventListener("pjskworld",paintChat);window.addEventListener("pjsklang",redraw);window.addEventListener("pageshow",redraw);
+  window.addEventListener("pjskworld",paintChat);window.addEventListener("pjskunread",paintChat);window.addEventListener("pjsklang",redraw);window.addEventListener("pageshow",redraw);
   document.addEventListener("change",function(e){if(e.target&&e.target.id==="lang")setTimeout(redraw,50);});
   new MutationObserver(redraw).observe(document.documentElement,{attributes:true,attributeFilter:["lang"]});
   gather();paintBar();setTimeout(function(){gather();paintBar();},300);

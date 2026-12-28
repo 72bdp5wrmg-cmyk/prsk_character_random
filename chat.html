@@ -32,6 +32,7 @@ label.pick input{width:20px;height:20px}
 .msg small button.who{font-size:13px;padding:4px 10px;margin:0 0 2px}
 #send{display:flex;gap:6px;margin-top:8px}
 #send input{flex:1}
+.new{color:#d6204b;font-weight:700;font-size:12px}
 .dot{font-weight:700;color:#777;font-size:12px}.dot.on{color:#14803c}
 #note{min-height:1.4em;text-align:center;margin:4px 0;color:#ffe08a}
 footer{text-align:center;margin-top:32px;font-size:14px}footer a{color:#cfc6e8}
@@ -196,6 +197,17 @@ function voteOver(){
   return true;
 }
 setTimeout(function(){if(cur&&cur.type==="vote")goList();else render();},Math.min(2147483000,Math.max(0,VOTE_END-Date.now()+1500)));
+/* 開いて見えているチャットは、読んだことにする(重ねたチャットを閉じている間は数えない) */
+function seen(){
+  if(!cur||(cur.type!=="dm"&&cur.type!=="g")||document.visibilityState!=="visible")return;
+  var f=window.frameElement;if(f&&!f.getClientRects().length)return;
+  var k=Object.keys(msgs).sort().pop();if(!k)return;
+  var key=cur.type+":"+cur.id,r;try{r=JSON.parse(localStorage.getItem("pjskRead")||"{}")||{};}catch(e){r={};}
+  if(r[key]>=k)return;r[key]=k;try{localStorage.setItem("pjskRead",JSON.stringify(r));}catch(e){}
+  FR().mark();
+}
+setInterval(seen,1000);
+function dot(key){var u=S().unread;if(!u||!u[key])return null;var d=el("span","new","● NEW");return d;}
 function paintMsgs(isNew){
   if(cur&&cur.type==="vote"){paintVotes(isNew);return;}
   var box=$("msgs"),at=box.scrollTop,near=box.scrollHeight-at-box.clientHeight<60,n=0;box.textContent="";
@@ -257,13 +269,13 @@ function paintList(){
   for(k in fr){(function(u){
     n++;var o=FR().isOnline(u),r=el("div","row");r.appendChild(el("b","",(fr[u].i||"👤")+" "+clean(o?o.n:fr[u].n,10)));
     r.appendChild(el("span","dot"+(o?" on":""),o?t("on"):t("off")));
-    r.appendChild(btn(t("chat"),function(){location.hash="dm="+u;},"main"));f.appendChild(r);
+    var nd=dot("dm:"+u);if(nd)r.appendChild(nd);r.appendChild(btn(t("chat"),function(){location.hash="dm="+u;},"main"));f.appendChild(r);
   })(k);}
   if(!n)f.appendChild(el("div","",t("none")));
   n=0;
   for(k in groups){(function(id){
     if(!groups[id].name)return;n++;var r=el("div","row");r.appendChild(el("b","","👥 "+clean(groups[id].name,20)+" ("+Object.keys(groups[id].m).length+")"));
-    r.appendChild(btn(t("chat"),function(){location.hash="g="+id;},"main"));g.appendChild(r);
+    var nd=dot("g:"+id);if(nd)r.appendChild(nd);r.appendChild(btn(t("chat"),function(){location.hash="g="+id;},"main"));g.appendChild(r);
   })(k);}
   if(!n)g.appendChild(el("div","",t("none")));
   if(!$("make").hidden)paintPick();
@@ -305,6 +317,7 @@ function onFr(){
   render();
 }
 window.addEventListener("pjskfr",onFr);
+window.addEventListener("pjskmark",function(){if(!cur&&!$("home").hidden)paintList();});
 window.addEventListener("hashchange",route);window.addEventListener("popstate",route);
 $("govote").addEventListener("click",function(){location.hash="vote";});
 $("goall").addEventListener("click",function(){location.hash="all";});

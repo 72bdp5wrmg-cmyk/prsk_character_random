@@ -76,6 +76,31 @@ function load(){
   mods.catch(function(){mods=null;});
   return mods;
 }
+/* 未読の通知マーク: 個別チャットとグループの、最新の1通だけを見る。読んだ場所は端末の pjskRead に残す */
+var last={},watched={},inGroups={};
+function readMap(){try{return JSON.parse(P.get("pjskRead")||"{}")||{};}catch(e){return {};}}
+function mark(){
+  var r=readMap(),u={},k,m;for(k in last){m=last[k];if(m&&m.u!==F.uid&&!F.blocks[m.u]&&!(r[k]>=m.k))u[k]=1;}
+  F.unread=u;var has=Object.keys(u).length>0;
+  if(window.PJSK_UNREAD!==has){window.PJSK_UNREAD=has;window.dispatchEvent(new Event("pjskunread"));}
+  window.dispatchEvent(new Event("pjskmark"));
+}
+function unwatch(key){if(watched[key])watched[key]();delete watched[key];delete last[key];}
+function watchLast(key,path){
+  if(watched[key])return;var dead=false,off=D.onValue(D.query(ref(path),D.orderByKey(),D.limitToLast(1)),function(s){
+    var v=s.val()||{},k=Object.keys(v)[0];last[key]=k?{k:k,u:v[k].u}:null;mark();
+  },function(){dead=true;delete watched[key];delete last[key];mark();});
+  if(!dead)watched[key]=off;
+}
+function watchChats(){
+  var want={},k;
+  for(k in F.friends)want["dm:"+k]="dm/"+(F.uid<k?F.uid+"/"+k:k+"/"+F.uid);
+  for(k in inGroups)want["g:"+k]="groups/"+k+"/msgs";
+  for(k in watched)if(!want[k])unwatch(k);
+  for(k in want)watchLast(k,want[k]);
+  mark();
+}
+window.addEventListener("storage",function(e){if(e.key==="pjskRead"&&F.uid)mark();});
 function signIn(){
   if(starting)return starting;
   /* Googleでログイン中なら、そのまま使う(匿名で入り直すと、アカウントが外れるため) */
@@ -83,9 +108,10 @@ function signIn(){
     F.uid=c.user.uid;return ensureUser();
   }).then(function(){
     [["requests","reqs"],["friends","friends"],["blocks","blocks"],["invites","invites"]].forEach(function(x){
-      D.onValue(ref(x[0]+"/"+F.uid),function(s){F[x[1]]=s.val()||{};if(x[1]==="blocks")worldTop();paint();},function(){});
+      D.onValue(ref(x[0]+"/"+F.uid),function(s){F[x[1]]=s.val()||{};if(x[1]==="blocks"){worldTop();mark();}if(x[1]==="friends")watchChats();paint();},function(){});
     });
     D.onValue(D.query(ref("world"),D.orderByKey(),D.limitToLast(10)),function(s){F.world=s.val()||{};worldTop();},function(){F.world={};worldTop();});
+    D.onValue(ref("myGroups/"+F.uid),function(s){inGroups=s.val()||{};watchChats();},function(){});
     presence();publishCard().catch(function(){});beat=setInterval(function(){presence();paint();},60000);paint();
   });
   starting.catch(function(){starting=null;});
@@ -328,7 +354,7 @@ function paintMates(){
   after.hidden=!n;
 }
 var mateSig="";
-window.PJSK_FR={load:load,erase:erase,offline:function(){if(!conn||!F.uid)return Promise.resolve();return D.remove(ref("online/"+F.uid+"/"+conn)).catch(function(){});},ready:READY,state:F,started:function(){return !!F.uid;},lang:lang,open:function(){if(back)open();},profile:profile,ref:ref,db:function(){return D;},isOnline:isOnline,name:myName,icon:myIcon,clean:clean,bad:badText,block:block};
+window.PJSK_FR={mark:mark,load:load,erase:erase,offline:function(){if(!conn||!F.uid)return Promise.resolve();return D.remove(ref("online/"+F.uid+"/"+conn)).catch(function(){});},ready:READY,state:F,started:function(){return !!F.uid;},lang:lang,open:function(){if(back)open();},profile:profile,ref:ref,db:function(){return D;},isOnline:isOnline,name:myName,icon:myIcon,clean:clean,bad:badText,block:block};
 function paint(){
   if(!back)return;
   var g=document.getElementById("pf-gear");if(g)g.classList.toggle("fr-new",Object.keys(F.reqs).length>0);
