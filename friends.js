@@ -3,6 +3,7 @@
 (function(){
 "use strict";
 var P=window.PJSK_PROFILE_API;if(!P||window.PJSK_FRIENDS)return;window.PJSK_FRIENDS=true;
+var VOTE_URL=((document.currentScript&&document.currentScript.src)||"/prsk_character_random/").replace(/[^\/]*$/,"")+"senkyo.html"; /* 総選挙の投票ページ */
 var CFG=window.PJSK_FIREBASE||{},READY=!!CFG.apiKey;
 var DB_URL="https://prsk-character-random-default-rtdb.asia-southeast1.firebasedatabase.app",SDK="https://www.gstatic.com/firebasejs/13.4.0/";
 var GAME="/prsk_character_random/",MSG_MAX=60;
@@ -16,7 +17,7 @@ on:["● オンライン","● Online","● 上線","● 온라인"],off:["○ �
 status:["ほかの人への表示","Shown to others","對他人顯示","다른 사람에게 표시"],
 mycode:["あなたのフレンドコード","Your friend code","你的好友代碼","내 친구 코드"],copy:["コピー","Copy","複製","복사"],copied:["コピーしました","Copied","已複製","복사했어요"],
 addcode:["コードで申請する","Request by code","用代碼申請","코드로 신청"],find:["さがす","Find","搜尋","찾기"],nocode:["そのコードの人はいません。","No one has that code.","找不到此代碼。","그 코드의 사람이 없어요."],
-reqs:["届いた申請","Requests","收到的申請","받은 신청"],list:["フレンド","Friends","好友","친구"],onl:["オンラインのプレイヤー","Players online","上線中的玩家","접속 중인 플레이어"],
+reqs:["届いた申請","Requests","收到的申請","받은 신청"],list:["フレンド","Friends","好友","친구"],vote:["書き下ろし楽曲 総選挙2026","Original Song Election 2026","原創歌曲總選舉2026","오리지널 곡 총선거 2026"],votego:["投票する ›","Vote ›","投票 ›","투표하기 ›"],onl:["オンラインのプレイヤー","Players online","上線中的玩家","접속 중인 플레이어"],
 blocked:["ブロックした人","Blocked","已封鎖","차단한 사람"],none:["いません","None","沒有","없어요"],
 ask:["フレンド申請","Add friend","加好友","친구 신청"],accept:["承認","Accept","接受","수락"],deny:["拒否","Decline","拒絕","거절"],block:["ブロック","Block","封鎖","차단"],unblock:["解除","Unblock","解除","해제"],
 report:["通報","Report","檢舉","신고"],again:["もう一度押すと実行","Tap again to confirm","再按一次確認","한 번 더 누르면 실행"],remove:["削除","Remove","刪除","삭제"],
@@ -192,9 +193,10 @@ var CSS="#fr-back{position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(1
 +".fr-b,.fr-main{font:700 13px system-ui,sans-serif;border:1.5px solid #4a3a7a;background:#fff;color:#1d1533;border-radius:999px;padding:6px 12px;cursor:pointer;margin:0;width:auto;min-height:0;box-shadow:none}.fr-main{background:#4a3a7a;color:#fff}.fr-w{color:#a3173a;border-color:#a3173a}"
 +".fr-dot{font-weight:700;color:#777}.fr-dot.on{color:#14803c}#fr-box input,#fr-box textarea{font-size:16px;padding:8px;border:1.5px solid #8a7ab8;border-radius:8px;background:#fff;color:#1d1533;width:100%}#fr-code{font:700 20px monospace;letter-spacing:.1em}"
 +"#fr-online{margin:4px 0 8px;width:100%;padding:8px 12px}#fr-online summary{cursor:pointer;font-weight:700}"
++"#fr-vote{box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:46px;margin:0 0 10px;padding:9px 14px;border:2px solid #fff;border-radius:16px;background:#c4005f;color:#fff;font:700 15px/1.4 system-ui,sans-serif;text-align:left;text-decoration:none;text-shadow:none;letter-spacing:normal}#fr-vote[hidden]{display:none}#fr-vote span{color:#fff;text-shadow:none}#fr-vote span+span{flex:none;font-size:14px}#fr-vote:focus-visible{outline:3px solid #1d1533;outline-offset:2px}"
 +"#fr-toast{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));max-width:420px;margin:0 auto;z-index:9200;border:2px solid #4a3a7a;box-shadow:0 8px 24px rgba(0,0,0,.35)}"
 +".fr-panel{margin:10px 0}#pf-gear.fr-new::after{content:'●';color:#d6204b;margin-left:4px}";
-var back,box,online,toast,panel,after,roomSent="",roomMates={},invited={};
+var voteBtn,back,box,online,toast,panel,after,roomSent="",roomMates={},invited={};
 function open(k){view=k||{k:"home"};back.hidden=false;draw();}
 /* 全体チャットの名前を押したとき: 相手のプロフィール */
 function profile(uid,n,i){
@@ -275,6 +277,7 @@ function draw(){
 }
 /* アキネーター・対戦以外のページ: オンラインの人の一覧 */
 function paintOnline(){
+  if(voteBtn){voteBtn.firstChild.textContent="🗳 "+t("vote");voteBtn.lastChild.textContent=t("votego");}
   if(!online)return;
   var o=online.open,n=0,uid;for(uid in F.online){if(isOnline(uid)&&uid!==F.uid&&!F.blocks[uid])n++;}
   online.textContent="";online.appendChild(el("summary","","🟢 "+t("onl")+" ("+n+")"));
@@ -364,7 +367,14 @@ function start(){
   if(READY&&!/privacy\.html$/.test(p)){
     online=el("details");online.id="fr-online";online.setAttribute("data-noi18n","");
     var rowEl=document.getElementById("pf-row");rowEl.parentNode.insertBefore(online,rowEl.nextSibling);
-    load().then(paint).catch(function(){online.hidden=true;});
+    /* 総選挙の投票ページへのボタン。投票ページ自身と、重ねて開いたチャットには出さない。締め切ったら(election/closed が true)自動で消える */
+    if(!/senkyo(\.html)?$/.test(p)&&!document.documentElement.classList.contains("pj-embed")){
+      voteBtn=el("a");voteBtn.id="fr-vote";voteBtn.href=VOTE_URL;voteBtn.setAttribute("data-noi18n","");voteBtn.appendChild(el("span"));voteBtn.appendChild(el("span"));
+      online.parentNode.insertBefore(voteBtn,online.nextSibling);
+    }
+    load().then(function(){
+      paint();if(voteBtn)D.onValue(ref("election/closed"),function(s){voteBtn.hidden=s.val()===true;},function(){});
+    }).catch(function(){online.hidden=true;});
   }
   window.addEventListener("pjsklang",paint);new MutationObserver(paint).observe(document.documentElement,{attributes:true,attributeFilter:["lang"]});
   setInterval(function(){if(F.uid)paintRoomBits();},1500);
