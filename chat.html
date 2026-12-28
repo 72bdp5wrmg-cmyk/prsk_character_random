@@ -18,6 +18,7 @@ h1{clear:both;text-align:center;font-size:26px;margin:14px 0 8px}
 .row>b{flex:1 1 100px;min-width:0;overflow-wrap:anywhere}
 button{font:700 13px system-ui,sans-serif;border:1.5px solid #4a3a7a;background:#fff;color:#1d1533;border-radius:999px;padding:7px 14px;cursor:pointer}
 button.main{background:#4a3a7a;color:#fff}
+#vpage{display:block;text-align:center;text-decoration:none;font:700 14px system-ui,sans-serif;background:#4a3a7a;color:#fff;border-radius:999px;padding:10px 14px;margin-top:4px}
 button.warn{color:#a3173a;border-color:#a3173a}
 input[type=text]{font-size:16px;padding:8px;border:1.5px solid #8a7ab8;border-radius:10px;background:#fff;color:#1d1533;width:100%;min-width:0}
 label.pick{display:flex;align-items:center;gap:8px;padding:6px 0;overflow-wrap:anywhere}
@@ -69,6 +70,7 @@ html.pj-embed main{padding:4px 10px 12px}html.pj-embed h1,html.pj-embed a.top,ht
     <div id="mpanel" hidden></div>
     <div id="msgs" aria-live="polite"></div>
     <p id="vnote" data-t="vnote" hidden></p>
+    <a id="vpage" href="senkyo.html" target="_top" data-t="vpage" hidden>投票ページ</a>
     <form id="send"><input type="text" id="text" maxlength="100" autocomplete="off"><button type="submit" class="main" data-t="send">送る</button></form>
   </div>
 </div>
@@ -81,7 +83,7 @@ html.pj-embed main{padding:4px 10px 12px}html.pj-embed h1,html.pj-embed a.top,ht
 var VOTE_END=1798901940000,VOTE_MAX=30;
 var VSONG={"63":"needLe","64":"ステラ","97":"霽れを待つ","130":"フロムトーキョー","132":"「１」","159":"STAGE OF SEKAI","173":"流星のパルス","196":"オーダーメイド","207":"Peaky Peaky","236":"Voices","257":"てらてら","259":"the WALL","302":"フレー","310":"Flyway","351":"相生","375":"星を繋ぐ","383":"purpose","423":"レグルス","424":"インテグラル","442":"すれすれ","524":"それでも僕らは歌うことをやめない","546":"その音が鳴るなら","570":"スター","574":"SToRY","605":"Sympathy","642":"このまんまでいこう","646":"透明なパレット","681":"星に一番近い場所","695":"花結び","789":"天秤、指先で触れて","812":"星、ときどき光","57":"アイドル新鋭隊","89":"Color of Drops","99":"モア！ジャンプ！モア！","112":"天使のクローバー","140":"アイスドロップ","144":"アイノマテリアル","193":"ワールドワイドワンダー","209":"メタモリボン","211":"イフ","252":"DREAM PLACE","264":"パラソルサイダー","287":"私は、私達は","295":"フロート・プランナー","308":"ももいろの鍵","374":"チームメイト","400":"我らステインバスターズ！","405":"MOTTO!!!","422":"JUMPIN’ OVER !","429":"はぐ","457":"Supernova","474":"キラー","498":"はしる! とおく! とどく!","539":"イレヴンス","575":"FUN!!","582":"アンチユー","610":"Polar Star","635":"ありのままのストーリーを","659":"あなたの空が泣くのなら","683":"カラフルファンデーション","728":"スターダストレイン","756":"Gimme more!","810":"ノーモアフィクション","54":"Ready Steady","55":"Forward","101":"RAD DOGS","126":"シネマ","156":"Beat Eater","180":"ミライ","182":"Flyer!","217":"街","239":"月光","244":"Awake Now","267":"仮死化","280":"虚ろを扇ぐ","316":"ひつじがいっぴき","356":"リアライズ","373":"下剋上","398":"Beyond the way","404":"blender","421":"CR詠ZY","471":"ULTRA C","478":"フューエル","497":"烈火","508":"ヘイヴン","576":"ファイアダンス","583":"アクセラレイト","634":"光線歌","679":"CRASH THE PARTY","684":"ファイター","716":"透過する温度","740":"羽歌","769":"PERFECT GREEN。","804":"正解","51":"セカイはまだ始まってすらいない","52":"potatoになっていく","103":"ニジイロストーリーズ","105":"ワンスアポンアドリーム","127":"トンデモワンダーズ","160":"ショウタイム・ルーラー","166":"Glory Steady Go!","178":"にっこり^^調査隊のテーマ","212":"星空のメロディー","224":"88☆彡","282":"星空オーケストラ","324":"箱庭のコラル","333":"Mr. Showtime","386":"キラピピ★キラピカ","397":"フィラメントフィーバー","411":"世界を照らすテトラッド","450":"オペラ！スペースオペラ！","452":"サイバーパンクデッドボーイ","472":"成敗いたAAAAAす！","538":"オールセーブチャレンジ","548":"ぼくのかみさま","560":"アイリッド","577":"スマイル*シンフォニー","600":"征け","649":"サヨナラ天国また来て地獄","660":"とびだせ！わんだぴょい","735":"傀儡のうつつ","760":"オールイン・ワン","811":"ヘレディティ","841":"ダンサーインザバニー","60":"悔やむと書いてミライ","61":"携帯恋話","62":"ジャックポットサッドガール","90":"限りなく灰色へ","116":"アイディスマイル","142":"再生","149":"カナデトモスソラ","187":"ロウワー","189":"ノマド","203":"トリコロージュ","237":"君の夜をくれ","248":"バグ","300":"ザムザ","304":"Iなんです","345":"演劇","353":"キティ","384":"トワイライトライト","409":"25時の情熱","492":"私は雨","500":"余花にみとれて","507":"エンパープル","540":"虚無さん","549":"化けの花","564":"そこに在る、光。","572":"飾って","596":"D/N/A","597":"その絵の名前は","630":"幸福刑","662":"告白","754":"光","761":"星を探して♭♭","161":"magic number","176":"マシンガンポエムドール","192":"去り人達のワルツ","285":"ÅMARA(大未来電脳)","368":"アイムマイン","393":"Un-Lock","394":"ボトルケーキ","406":"ARQETYPE","416":"limbo","427":"幽光、1/fのゆらめき","428":"ときめきジェットコースター","440":"ショウタイム×オーディエンス","445":"Twilight Melody","460":"LEADER","465":"嬢王","519":"夏夜ノ唄","527":"Unpoison","543":"生命性シンドロウム","668":"ネクラチューンサーカス","671":"怪獣になりたい","783":"ULTIM@TE☆BE∀M!!","813":"at","76":"セカイ","77":"ワーワーワールド","141":"群青讃歌","230":"サラマンダー","231":"アイデンティティ","232":"青色絵具","233":"コスモスパイス","234":"徳川カップヌードル禁止令","235":"Journey","336":"Be The MUSIC!","366":"NEO","489":"熱風","555":"フュージョン","573":"はじまりの未来","578":"ハローセカイ","579":"Worlders","585":"ペンタトニック","730":"エメラルド","739":"世界の歩き方","742":"旅に帰る","743":"ドリーマーズビート","765":"レム","788":"アンチサイノウ"};
 var T={
-vote:["書き下ろし楽曲 総選挙","Original Song Election","原創歌曲總選舉","오리지널 곡 총선거"],vend:["1/2 23:59 まで","Until Jan 2, 23:59 JST","至 1/2 23:59（日本時間）","1/2 23:59까지 (일본 시간)"],see:["見る","View","查看","보기"],
+vote:["書き下ろし楽曲 総選挙","Original Song Election","原創歌曲總選舉","오리지널 곡 총선거"],vend:["1/2 23:59 まで","Until Jan 2, 23:59 JST","至 1/2 23:59（日本時間）","1/2 23:59까지 (일본 시간)"],see:["見る","View","查看","보기"],vpage:["投票ページ","Vote page","投票頁面","투표 페이지"],
 vnote:["投票すると自動メッセージが届きます。新しい30件まで表示します。1/2 23:59に消えます。","Votes are posted here automatically. Shows the latest 30. Disappears Jan 2, 23:59 JST.","投票後會自動傳送訊息，顯示最新30則，1/2 23:59（日本時間）消失。","투표하면 자동 메시지가 올라와요. 최신 30개까지 보이며 1/2 23:59(일본 시간)에 사라져요."],
 auto:["自動メッセージ","Auto message","自動訊息","자동 메시지"],anon:["名無し","Someone","匿名","이름 없음"],
 all:["全体チャット","Open Chat","公開聊天室","전체 채팅"],enter:["入る","Enter","進入","들어가기"],
@@ -302,7 +304,7 @@ function render(){
   $("home").hidden=!!cur;$("room").hidden=!cur;
   if(!cur){paintList();return;}
   var g=cur.type==="g"&&groups[cur.id];
-  var vt=cur.type==="vote";$("send").hidden=vt;$("vnote").hidden=!vt;
+  var vt=cur.type==="vote";$("send").hidden=vt;$("vnote").hidden=!vt;$("vpage").hidden=!vt;
   $("rname").textContent=vt?"🗳 "+t("vote"):cur.type==="all"?"🌏 "+t("all"):g?"👥 "+clean(g.name,20):who(cur.id);
   $("memb").hidden=!g;
   if(g)paintMembers();
@@ -319,6 +321,8 @@ function onFr(){
 window.addEventListener("pjskfr",onFr);
 window.addEventListener("pjskmark",function(){$("vnew").hidden=!(S().unread&&S().unread.vote);if(!cur&&!$("home").hidden)paintList();});
 window.addEventListener("hashchange",route);window.addEventListener("popstate",route);
+/* 投票ページに重ねて開いているときは、読み直さずに、チャットを閉じる */
+$("vpage").addEventListener("click",function(e){try{if(window.parent!==window&&/\/senkyo(\.html)?$/.test(parent.location.pathname)){e.preventDefault();parent.document.getElementById("pj-chat-x").click();}}catch(x){}});
 $("govote").addEventListener("click",function(){location.hash="vote";});
 $("goall").addEventListener("click",function(){location.hash="all";});
 $("gatebtn").addEventListener("click",function(){FR().open();});
