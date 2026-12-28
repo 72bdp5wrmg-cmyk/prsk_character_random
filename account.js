@@ -117,7 +117,7 @@ function logout(){
   }).catch(fail);
 }
 /* この端末の保存内容を消す(効果音と言語は残す) */
-function wipe(){KEYS.concat(["pjskRead","pjskAcct","pjskBase","pjskSyncT","pjskGuest"]).forEach(P.del);}
+function wipe(){KEYS.concat(["pjskRead","pjskNotiChat","pjskNotiVote","pjskAcct","pjskBase","pjskSyncT","pjskGuest"]).forEach(P.del);}
 function erase(){
   if(days()<NEED){asking=false;draw();return;}
   var u=auth.currentUser,g=google(u);msg="";erasing=true;

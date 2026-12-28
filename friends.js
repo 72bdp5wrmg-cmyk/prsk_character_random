@@ -94,7 +94,7 @@ function rest(){
 var last={},watched={},inGroups={};
 function readMap(){try{return JSON.parse(P.get("pjskRead")||"{}")||{};}catch(e){return {};}}
 function mark(){
-  var r=readMap(),u={},k,m;for(k in last){m=last[k];if(m&&m.u!==F.uid&&!F.blocks[m.u]&&!(r[k]>=m.k))u[k]=1;}
+  var r=readMap(),u={},k,m,nc=P.get("pjskNotiChat")==="off",nv=P.get("pjskNotiVote")==="off";for(k in last){m=last[k];if((k==="vote"?!nv:!nc)&&m&&m.u!==F.uid&&!F.blocks[m.u]&&!(r[k]>=m.k))u[k]=1;}
   F.unread=u;var has=Object.keys(u).length>0;
   if(window.PJSK_UNREAD!==has){window.PJSK_UNREAD=has;window.dispatchEvent(new Event("pjskunread"));}
   window.dispatchEvent(new Event("pjskmark"));
@@ -123,7 +123,7 @@ function watchChats(){
   for(k in want)watchLast(k,want[k]);
   mark();
 }
-window.addEventListener("storage",function(e){if(e.key==="pjskRead"&&F.uid)mark();});
+window.addEventListener("storage",function(e){if(/^pjsk(Read|Noti)/.test(e.key)&&F.uid)mark();});
 function signIn(){
   if(starting)return starting;
   /* Googleでログイン中なら、そのまま使う(匿名で入り直すと、アカウントが外れるため) */
@@ -202,7 +202,8 @@ function erase(uid){
   function each(o,fn){return Object.keys(o).reduce(function(q,k){return q.then(function(){return fn(k,o[k]);});},Promise.resolve());}
   function mine(path){return val(path).then(function(m){return each(m,function(k,v){if(v&&v.u===uid)return del(path+"/"+k);});});}
   return load().then(function(){
-    return val("friends/"+uid).then(function(fr){return each(fr,function(o){
+    /* 不具合・要望。ルールを公開する前は読めないので、失敗しても削除は続ける */
+    return val("feedback/"+uid).then(function(m){return each(m,function(k){return del("feedback/"+uid+"/"+k);});}).catch(function(){}).then(function(){return val("friends/"+uid);}).then(function(fr){return each(fr,function(o){
       return mine("dm/"+(uid<o?uid+"/"+o:o+"/"+uid)).then(function(){var u={};u["friends/"+uid+"/"+o]=null;u["friends/"+o+"/"+uid]=null;return D.update(ref("/"),u);});
     });});
   }).then(function(){
