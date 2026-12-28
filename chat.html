@@ -35,6 +35,9 @@ label.pick input{width:20px;height:20px}
 .dot{font-weight:700;color:#777;font-size:12px}.dot.on{color:#14803c}
 #note{min-height:1.4em;text-align:center;margin:4px 0;color:#ffe08a}
 footer{text-align:center;margin-top:32px;font-size:14px}footer a{color:#cfc6e8}
+/* 総選挙のチャット(全体チャットより小さめ) */
+.card.vote{display:flex;align-items:center;gap:8px;padding:7px 12px;margin:8px 0;border-radius:12px;font-size:12px;line-height:1.4}.card.vote>div{flex:1;min-width:0}.card.vote b{display:block;font-size:14px}.card.vote button{font-size:12px;padding:6px 12px}
+#vnote{font-size:13px;margin:6px 0 0}
 /* ほかのページの上に重ねて開いたとき */
 html.pj-embed main{padding:4px 10px 12px}html.pj-embed h1,html.pj-embed a.top,html.pj-embed footer,html.pj-embed #lang{display:none}html.pj-embed .card{margin:8px 0}html.pj-embed #msgs{height:42vh;min-height:150px}
 </style>
@@ -47,6 +50,7 @@ html.pj-embed main{padding:4px 10px 12px}html.pj-embed h1,html.pj-embed a.top,ht
 <p id="note" role="status"></p>
 <div class="card" id="gate"><p id="gatetext"></p><button type="button" class="main" id="gatebtn" data-t="start">フレンド機能を使う</button></div>
 <div id="home" hidden>
+  <div class="card vote" id="vcard" hidden><div><b>🗳 <span data-t="vote"></span></b><span data-t="vend"></span></div><button type="button" class="main" id="govote" data-t="see">見る</button></div>
   <div class="card"><h2 data-t="all">全体チャット</h2><p data-t="allnote"></p><button type="button" class="main" id="goall" data-t="enter">入る</button></div>
   <div class="card"><h2 data-t="friends">フレンド</h2><div id="flist"></div><button type="button" id="addfr" data-t="addfr">フレンドを追加する</button></div>
   <div class="card"><h2 data-t="groups">グループ</h2><div id="glist"></div><button type="button" class="main" id="newg" data-t="newg">グループを作る</button></div>
@@ -63,6 +67,7 @@ html.pj-embed main{padding:4px 10px 12px}html.pj-embed h1,html.pj-embed a.top,ht
     <div class="row"><b id="rname"></b><button type="button" id="memb" data-t="members" hidden>メンバー</button></div>
     <div id="mpanel" hidden></div>
     <div id="msgs" aria-live="polite"></div>
+    <p id="vnote" data-t="vnote" hidden></p>
     <form id="send"><input type="text" id="text" maxlength="100" autocomplete="off"><button type="submit" class="main" data-t="send">送る</button></form>
   </div>
 </div>
@@ -71,7 +76,13 @@ html.pj-embed main{padding:4px 10px 12px}html.pj-embed h1,html.pj-embed a.top,ht
 <script>
 (function(){
 "use strict";
+/* 総選挙のチャット。VOTE_END(2027/1/2 23:59 日本時間)を過ぎると表示しない。senkyo.html と Firebase のルールにも同じ数字がある */
+var VOTE_END=1798901940000,VOTE_MAX=30;
+var VSONG={"63":"needLe","64":"ステラ","97":"霽れを待つ","130":"フロムトーキョー","132":"「１」","159":"STAGE OF SEKAI","173":"流星のパルス","196":"オーダーメイド","207":"Peaky Peaky","236":"Voices","257":"てらてら","259":"the WALL","302":"フレー","310":"Flyway","351":"相生","375":"星を繋ぐ","383":"purpose","423":"レグルス","424":"インテグラル","442":"すれすれ","524":"それでも僕らは歌うことをやめない","546":"その音が鳴るなら","570":"スター","574":"SToRY","605":"Sympathy","642":"このまんまでいこう","646":"透明なパレット","681":"星に一番近い場所","695":"花結び","789":"天秤、指先で触れて","812":"星、ときどき光","57":"アイドル新鋭隊","89":"Color of Drops","99":"モア！ジャンプ！モア！","112":"天使のクローバー","140":"アイスドロップ","144":"アイノマテリアル","193":"ワールドワイドワンダー","209":"メタモリボン","211":"イフ","252":"DREAM PLACE","264":"パラソルサイダー","287":"私は、私達は","295":"フロート・プランナー","308":"ももいろの鍵","374":"チームメイト","400":"我らステインバスターズ！","405":"MOTTO!!!","422":"JUMPIN’ OVER !","429":"はぐ","457":"Supernova","474":"キラー","498":"はしる! とおく! とどく!","539":"イレヴンス","575":"FUN!!","582":"アンチユー","610":"Polar Star","635":"ありのままのストーリーを","659":"あなたの空が泣くのなら","683":"カラフルファンデーション","728":"スターダストレイン","756":"Gimme more!","810":"ノーモアフィクション","54":"Ready Steady","55":"Forward","101":"RAD DOGS","126":"シネマ","156":"Beat Eater","180":"ミライ","182":"Flyer!","217":"街","239":"月光","244":"Awake Now","267":"仮死化","280":"虚ろを扇ぐ","316":"ひつじがいっぴき","356":"リアライズ","373":"下剋上","398":"Beyond the way","404":"blender","421":"CR詠ZY","471":"ULTRA C","478":"フューエル","497":"烈火","508":"ヘイヴン","576":"ファイアダンス","583":"アクセラレイト","634":"光線歌","679":"CRASH THE PARTY","684":"ファイター","716":"透過する温度","740":"羽歌","769":"PERFECT GREEN。","804":"正解","51":"セカイはまだ始まってすらいない","52":"potatoになっていく","103":"ニジイロストーリーズ","105":"ワンスアポンアドリーム","127":"トンデモワンダーズ","160":"ショウタイム・ルーラー","166":"Glory Steady Go!","178":"にっこり^^調査隊のテーマ","212":"星空のメロディー","224":"88☆彡","282":"星空オーケストラ","324":"箱庭のコラル","333":"Mr. Showtime","386":"キラピピ★キラピカ","397":"フィラメントフィーバー","411":"世界を照らすテトラッド","450":"オペラ！スペースオペラ！","452":"サイバーパンクデッドボーイ","472":"成敗いたAAAAAす！","538":"オールセーブチャレンジ","548":"ぼくのかみさま","560":"アイリッド","577":"スマイル*シンフォニー","600":"征け","649":"サヨナラ天国また来て地獄","660":"とびだせ！わんだぴょい","735":"傀儡のうつつ","760":"オールイン・ワン","811":"ヘレディティ","841":"ダンサーインザバニー","60":"悔やむと書いてミライ","61":"携帯恋話","62":"ジャックポットサッドガール","90":"限りなく灰色へ","116":"アイディスマイル","142":"再生","149":"カナデトモスソラ","187":"ロウワー","189":"ノマド","203":"トリコロージュ","237":"君の夜をくれ","248":"バグ","300":"ザムザ","304":"Iなんです","345":"演劇","353":"キティ","384":"トワイライトライト","409":"25時の情熱","492":"私は雨","500":"余花にみとれて","507":"エンパープル","540":"虚無さん","549":"化けの花","564":"そこに在る、光。","572":"飾って","596":"D/N/A","597":"その絵の名前は","630":"幸福刑","662":"告白","754":"光","761":"星を探して♭♭","161":"magic number","176":"マシンガンポエムドール","192":"去り人達のワルツ","285":"ÅMARA(大未来電脳)","368":"アイムマイン","393":"Un-Lock","394":"ボトルケーキ","406":"ARQETYPE","416":"limbo","427":"幽光、1/fのゆらめき","428":"ときめきジェットコースター","440":"ショウタイム×オーディエンス","445":"Twilight Melody","460":"LEADER","465":"嬢王","519":"夏夜ノ唄","527":"Unpoison","543":"生命性シンドロウム","668":"ネクラチューンサーカス","671":"怪獣になりたい","783":"ULTIM@TE☆BE∀M!!","813":"at","76":"セカイ","77":"ワーワーワールド","141":"群青讃歌","230":"サラマンダー","231":"アイデンティティ","232":"青色絵具","233":"コスモスパイス","234":"徳川カップヌードル禁止令","235":"Journey","336":"Be The MUSIC!","366":"NEO","489":"熱風","555":"フュージョン","573":"はじまりの未来","578":"ハローセカイ","579":"Worlders","585":"ペンタトニック","730":"エメラルド","739":"世界の歩き方","742":"旅に帰る","743":"ドリーマーズビート","765":"レム","788":"アンチサイノウ"};
 var T={
+vote:["書き下ろし楽曲 総選挙","Original Song Election","原創歌曲總選舉","오리지널 곡 총선거"],vend:["1/2 23:59 まで","Until Jan 2, 23:59 JST","至 1/2 23:59（日本時間）","1/2 23:59까지 (일본 시간)"],see:["見る","View","查看","보기"],
+vnote:["投票すると自動メッセージが届きます。新しい30件まで表示します。1/2 23:59に消えます。","Votes are posted here automatically. Shows the latest 30. Disappears Jan 2, 23:59 JST.","投票後會自動傳送訊息，顯示最新30則，1/2 23:59（日本時間）消失。","투표하면 자동 메시지가 올라와요. 최신 30개까지 보이며 1/2 23:59(일본 시간)에 사라져요."],
+auto:["自動メッセージ","Auto message","自動訊息","자동 메시지"],anon:["名無し","Someone","匿名","이름 없음"],
 all:["全体チャット","Open Chat","公開聊天室","전체 채팅"],enter:["入る","Enter","進入","들어가기"],
 allnote:["フレンドではない人とも話せます。だれでも読めるので、個人の情報は書かないでね。","Talk with anyone, not only friends. Everyone can read it, so never share personal details.","可以和非好友聊天。所有人都看得到，請勿寫個人資料。","친구가 아닌 사람과도 이야기할 수 있어요. 누구나 읽으니 개인 정보는 쓰지 마세요."],
 wait:["続けて送るときは、3秒待ってね。","Please wait 3 seconds between messages.","請間隔3秒再傳送。","3초 뒤에 보내 주세요."],
@@ -139,15 +150,15 @@ function watch(id){
 function drop(id){(subs[id]||[]).forEach(function(f){f();});delete subs[id];delete groups[id];}
 
 /* 表示する場所は、URL の # で決める(ブラウザの「戻る」でも一覧に戻れる) */
-function parse(){if(location.hash==="#all")return {type:"all",id:""};var m=/^#(dm|g)=([A-Za-z0-9_-]+)$/.exec(location.hash);return m?{type:m[1],id:m[2]}:null;}
-function path(c){if(c.type==="all")return "world";if(c.type==="g")return "groups/"+c.id+"/msgs";var me=S().uid;return "dm/"+(me<c.id?me+"/"+c.id:c.id+"/"+me);}
+function parse(){if(location.hash==="#all")return {type:"all",id:""};if(location.hash==="#vote")return Date.now()<VOTE_END?{type:"vote",id:""}:null;var m=/^#(dm|g)=([A-Za-z0-9_-]+)$/.exec(location.hash);return m?{type:m[1],id:m[2]}:null;}
+function path(c){if(c.type==="all")return "world";if(c.type==="vote")return "election/feed";if(c.type==="g")return "groups/"+c.id+"/msgs";var me=S().uid;return "dm/"+(me<c.id?me+"/"+c.id:c.id+"/"+me);}
 function goList(){if(location.hash){history.pushState(null,"",location.pathname+location.search);}route();}
 function route(){
   var next=window.PJSK_FR&&FR().started()?parse():null;
   if(next&&cur&&next.type===cur.type&&next.id===cur.id){render();return;}
   if(off){off();off=null;}
   cur=next;msgs={};$("msgs").textContent="";$("text").value="";$("mpanel").hidden=true;
-  if(cur){cur.since=Date.now();setTimeout(render,3200);var p=path(cur),d=D();off=d.onValue(d.query(ref(p),d.orderByKey(),d.limitToLast(50)),function(s){msgs=s.val()||{};paintMsgs(true);},function(){if(cur&&cur.type==="all")say("closed");});}
+  if(cur){cur.since=Date.now();setTimeout(render,3200);var p=path(cur),d=D();off=d.onValue(cur.type==="vote"?d.query(ref(p),d.orderByChild("t"),d.limitToLast(VOTE_MAX)):d.query(ref(p),d.orderByKey(),d.limitToLast(50)),function(s){msgs=s.val()||{};paintMsgs(true);},function(){if(cur&&cur.type==="all")say("closed");else if(cur&&cur.type==="vote")say("fail");});}
   render();
 }
 function who(uid,m){
@@ -156,7 +167,37 @@ function who(uid,m){
   if(cur&&cur.type==="g"){var m=groups[cur.id]&&groups[cur.id].m[uid];return m?clean(m.n,10):t("gone");}
   var f=S().friends[uid];return f?clean(f.n,10):t("gone");
 }
+/* 総選挙: 「名前が〇〇と□□を投票しました！」。文は曲の番号からここで作る */
+function voteText(n,m){
+  var a=[m.a,m.b,m.c].filter(function(x){return VSONG[x];}).map(function(x){return VSONG[x];});if(!a.length)return "";
+  return [n+"が"+a.join("と")+"を投票しました！",n+" voted for "+a.join(", ")+"!",n+"投給了"+a.join("、")+"！",n+" 님이 "+a.join(", ")+"에 투표했어요!"][li];
+}
+function paintVotes(isNew){
+  var box=$("msgs"),at=box.scrollTop,near=box.scrollHeight-at-box.clientHeight<60,n=0;box.textContent="";
+  Object.keys(msgs).sort(function(a,b){return (msgs[a].t||0)-(msgs[b].t||0);}).forEach(function(u){
+    var m=msgs[u];if(!m||S().blocks[u])return;
+    var mine=u===S().uid,nm=clean(m.n,10);if(!nm||FR().bad(nm))nm=t("anon");
+    var x=voteText(nm,m);if(!x)return;n++;
+    var d=el("div","msg"),time=new Date(m.t||0),hm=(time.getMonth()+1)+"/"+time.getDate()+" "+time.getHours()+":"+("0"+time.getMinutes()).slice(-2),head=el("small","","🗳 "+t("auto")+"　"+hm);
+    d.appendChild(head);d.appendChild(el("span","",(m.i?clean(m.i,16)+" ":"")+x));
+    var tools=el("div","");
+    if(mine)tools.appendChild(twice(t("del"),function(){D().remove(ref("election/feed/"+u)).catch(fail);},"","dv"+u));
+    else tools.appendChild(twice(t("block"),function(){FR().block(u,nm);},"","bv"+u));
+    d.appendChild(tools);box.appendChild(d);
+  });
+  if(!n)box.appendChild(el("div","",t("nomsg")));
+  box.scrollTop=isNew&&near?box.scrollHeight:at;
+}
+/* 時刻を過ぎたら、一覧から消して、残っている自動メッセージもサーバーから消す(時刻の前はルールで止まる) */
+var swept=false;
+function voteOver(){
+  if(Date.now()<VOTE_END)return false;
+  if(!swept){swept=true;try{if(!localStorage.getItem("pjskFeedGone"))D().remove(ref("election/feed")).then(function(){localStorage.setItem("pjskFeedGone","1");},function(){});}catch(e){}}
+  return true;
+}
+setTimeout(function(){if(cur&&cur.type==="vote")goList();else render();},Math.min(2147483000,Math.max(0,VOTE_END-Date.now()+1500)));
 function paintMsgs(isNew){
+  if(cur&&cur.type==="vote"){paintVotes(isNew);return;}
   var box=$("msgs"),at=box.scrollTop,near=box.scrollHeight-at-box.clientHeight<60,n=0;box.textContent="";
   if(!cur)return;
   var p=path(cur),g=cur.type==="g"&&groups[cur.id];
@@ -240,7 +281,8 @@ function render(){
   $("gatebtn").hidden=!(window.PJSK_FR&&FR().ready);
   if(!ok){$("home").hidden=true;$("room").hidden=true;return;}
   listen();
-  if(cur&&cur.type!=="all"){
+  $("vcard").hidden=voteOver();
+  if(cur&&cur.type!=="all"&&cur.type!=="vote"){
     /* 一度開けた相手がいなくなったら一覧へ。まだ届いていないときは少し待つ */
     var here=cur.type==="g"?!!groups[cur.id]:!!S().friends[cur.id];
     if(here)cur.had=true;else if(cur.had||(loaded&&Date.now()-cur.since>3000)){goList();return;}
@@ -248,10 +290,11 @@ function render(){
   $("home").hidden=!!cur;$("room").hidden=!cur;
   if(!cur){paintList();return;}
   var g=cur.type==="g"&&groups[cur.id];
-  $("rname").textContent=cur.type==="all"?"🌏 "+t("all"):g?"👥 "+clean(g.name,20):who(cur.id);
+  var vt=cur.type==="vote";$("send").hidden=vt;$("vnote").hidden=!vt;
+  $("rname").textContent=vt?"🗳 "+t("vote"):cur.type==="all"?"🌏 "+t("all"):g?"👥 "+clean(g.name,20):who(cur.id);
   $("memb").hidden=!g;
   if(g)paintMembers();
-  var sig=JSON.stringify([Object.keys(S().blocks),cur.type==="all"?"":g?g.m:S().friends[cur.id],g?g.o:"",li]);
+  var sig=JSON.stringify([Object.keys(S().blocks),cur.type==="all"||vt?"":g?g.m:S().friends[cur.id],g?g.o:"",li]);
   if(dirty.sig!==sig){dirty.sig=sig;paintMsgs(false);}
 }
 /* フレンド・グループの一覧は少し遅れて届くので、届くまでは「なくなった」と判断しない */
@@ -263,6 +306,7 @@ function onFr(){
 }
 window.addEventListener("pjskfr",onFr);
 window.addEventListener("hashchange",route);window.addEventListener("popstate",route);
+$("govote").addEventListener("click",function(){location.hash="vote";});
 $("goall").addEventListener("click",function(){location.hash="all";});
 $("gatebtn").addEventListener("click",function(){FR().open();});
 $("addfr").addEventListener("click",function(){FR().open();});
@@ -281,7 +325,7 @@ $("gmake").addEventListener("click",function(){
   d.update(ref("/"),u).then(function(){return d.update(ref("/"),my);}).then(function(){$("make").hidden=true;$("gname").value="";$("gpick").textContent="";location.hash="g="+id;},fail);
 });
 $("send").addEventListener("submit",function(e){
-  e.preventDefault();if(!cur)return;
+  e.preventDefault();if(!cur||cur.type==="vote")return;
   var m=clean($("text").value,100);if(!m)return;
   if(FR().bad(m)){say("bad");return;}
   if(Date.now()-lastSent<(cur.type==="all"?3000:1000)){if(cur.type==="all")say("wait");return;}lastSent=Date.now();

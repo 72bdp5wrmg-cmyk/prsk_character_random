@@ -28,7 +28,7 @@ delfail:["削除できませんでした。時間をおいて、もう一度試�
 need:["アカウントの削除は、遊んだ日数が{need}日以上になるとできます(いま{n}日)。","You can delete your account after playing on {need} days (now {n}).","遊玩滿 {need} 天後才能刪除帳號（目前 {n} 天）。","계정 삭제는 {need}일 이상 플레이하면 할 수 있어요 (지금 {n}일)."],
 other:["いまログインしているのと同じGoogleアカウントを選んでね。","Choose the same Google account you're signed in with.","請選擇目前登入的同一個 Google 帳號。","지금 로그인한 것과 같은 Google 계정을 선택해 주세요."]};
 function t(k){return T[k][FR.lang()];}
-var M=null,auth=null,pending=null,asking=false,erasing=false,msg="",host=null,queue=Promise.resolve();
+var M=null,auth=null,pending=null,asking=false,erasing=false,msg="",host=null,queue=Promise.resolve(),hook=null;
 function ls(k){try{return localStorage.getItem(k);}catch(e){return null;}}
 function snap(){var o={};KEYS.forEach(function(k){var v=ls(k);if(v!==null)o[k]=v;});return o;}
 function put(o){KEYS.forEach(function(k){if(typeof o[k]==="string")P.set(k,o[k]);else P.del(k);});}
@@ -91,7 +91,7 @@ function adopt(u){
 function fail(e){
   var c=(e&&e.code)||"";pending=null;
   msg=/popup-closed|cancelled-popup/.test(c)?"":/popup-blocked|disallowed|not-supported|web-storage/.test(c)?"popup":/operation-not-allowed|unauthorized-domain/.test(c)?"off":"fail";
-  draw();
+  draw();if(hook)hook(msg);
 }
 function done(r){return adopt(r.user||r).then(function(){location.reload();});}
 /* ボタンを押した直後に開かないと、ログインの画面がふさがれるので、先に読み込んでおく */
@@ -101,7 +101,7 @@ function login(){
   go.then(done).catch(function(e){
     if(e&&e.code==="auth/credential-already-in-use"){
       var cred=G.credentialFromError(e);
-      if(ls("pjskFr")==="1"){pending=cred;draw();return;}
+      if(ls("pjskFr")==="1"){pending=cred;draw();if(hook)hook("switch");return;}
       return M.auth.signInWithCredential(auth,cred).then(done);
     }
     throw e;
@@ -182,6 +182,8 @@ function prepare(){
   ready.catch(function(){ready=null;msg="fail";draw();});
   return ready;
 }
+/* 投票ページ(senkyo.html)が使う: Googleでログイン中の人と、ログインのボタン */
+window.PJSK_ACCOUNT_API={prepare:prepare,user:function(){var u=auth&&auth.currentUser;return google(u)&&ls("pjskAcct")===u.uid?u:null;},login:function(fn){hook=fn;login();}};
 window.addEventListener("pjskprofile",function(e){
   host=el("div");host.id="ac-box";
   var before=e.detail.querySelector("label");e.detail.insertBefore(host,before);

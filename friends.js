@@ -176,6 +176,9 @@ function erase(uid){
     return val("blocks/"+uid).then(function(r){return each(r,function(k){return del("blocks/"+uid+"/"+k);});});
   }).then(function(){
     return val("worldLast/"+uid).then(function(w){if(w.t)return del("worldLast/"+uid);});
+  }).then(function(){
+    /* 総選挙の投票。ルールの設定前で読めないときは、投票も無いので飛ばす */
+    return D.get(ref("election/votes/"+uid)).then(function(s){return s.exists();},function(e){if(/permission/i.test(String(e&&(e.code||e.message))))return false;throw e;}).then(function(x){if(x)return del("election/feed/"+uid).then(function(){return del("election/votes/"+uid);});});
   }).then(function(){return del("cards/"+uid);}).then(function(){return del("online/"+uid);}).then(function(){
     return val("users/"+uid).then(function(u){return (u.c?del("codes/"+u.c):Promise.resolve()).then(function(){return del("users/"+uid);});});
   }).catch(function(e){gone=false;throw e;});
