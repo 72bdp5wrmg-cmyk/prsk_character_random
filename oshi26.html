@@ -1945,16 +1945,29 @@ function dsay(k,v){
   d=$("learn-debug");d.hidden=false;
   d.textContent="learn | 読込:"+dst.read+" 書込:"+dst.write;
 }
+/* 「覚えた答え」を読む。①サイトに置いた控え(learn/ の中。GitHub が1日1回作り直す) ②無ければデータベースから。②は1日1回だけにして、あとは端末の控えを使う。
+   毎回データベースから全部読むと、Firebase の通信量(無料は月10GB)をすぐ使い切るため */
+function learnText(root,signal){
+  var DAY=86400000,url=DB_URL+"/"+root+".json",box=null,old=null;
+  function good(r){if(!r.ok){throw new Error("http "+r.status);}return r.text();}
+  function fromDb(){
+    return (window.caches?caches.open("pjsk-learn").then(function(c){box=c;return c.match(url);}).catch(function(){return null;}):Promise.resolve(null)).then(function(hit){
+      if(hit){old=hit;if(Date.now()-Number(hit.headers.get("x-saved"))<DAY){return hit.text();}}
+      return fetch(url,{cache:"no-store",signal:signal}).then(good).then(function(t){
+        if(box){box.put(url,new Response(t,{headers:{"x-saved":String(Date.now())}})).catch(function(){});}
+        return t;
+      }).catch(function(e){if(old){return old.text();}throw e;});
+    });
+  }
+  return fetch("learn/"+root+".json",{signal:signal}).then(good).then(function(t){JSON.parse(t);return t;}).catch(fromDb);
+}
 /* 集計を読む(Firebase の REST: ふつうの GET 1回。タイムアウト6秒)。読めたら、つぎにゲームを始めるときに混ぜる */
 function loadLearned(){
   var ac=window.AbortController?new AbortController():null,t;
   if(!window.fetch){dsay("read","非対応");return;}
   dsay("read","読み込み中");
   t=setTimeout(function(){if(ac){ac.abort();}},6000);
-  fetch(DB_URL+"/"+LEARN_ROOT+".json",{signal:ac?ac.signal:undefined}).then(function(r){
-    if(!r.ok){throw new Error("http "+r.status);}
-    return r.text();
-  }).then(function(txt){
+  learnText(LEARN_ROOT,ac?ac.signal:undefined).then(function(txt){
     clearTimeout(t);
     if(txt.length>2000000){throw new Error("too big");}
     S.pend={raw:JSON.parse(txt)};
@@ -2446,7 +2459,8 @@ S.view="start";
 window.OSHI_FB={
   load:function(url,sdk){
     return Promise.all([import(sdk+"firebase-app.js"),import(sdk+"firebase-database.js")]).then(function(m){
-      return {D:m[1],db:m[1].getDatabase(m[0].initializeApp({databaseURL:url}),url)};
+      /* friends.js と同じ名前・同じ設定で開く。こうすると接続が1人1本にまとまる(設定は firebase-config.js と同じにしておくこと) */
+      return {D:m[1],db:m[1].getDatabase(m[0].initializeApp({apiKey:"AIzaSyAErs6yg0z79_pBKHC__BjQM282qeHuFYY",authDomain:"prsk-character-random.firebaseapp.com",projectId:"prsk-character-random",appId:"1:543411211172:web:f9a6065f92ab3d84238f31",databaseURL:url},"friends"))};
     });
   }
 };

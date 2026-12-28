@@ -1357,7 +1357,8 @@ function countOf(s){
   say("sdk","読み込み中");
   Promise.all([import(SDK+"firebase-app.js"),import(SDK+"firebase-database.js")]).then(function(m){
     say("sdk","OK");
-    var D=m[1],db=D.getDatabase(m[0].initializeApp({databaseURL:url}),url);
+    /* friends.js と同じ名前・同じ設定で開く。こうすると接続が1人1本にまとまる(設定は firebase-config.js と同じにしておくこと) */
+    var D=m[1],db=D.getDatabase(m[0].initializeApp({apiKey:"AIzaSyAErs6yg0z79_pBKHC__BjQM282qeHuFYY",authDomain:"prsk-character-random.firebaseapp.com",projectId:"prsk-character-random",appId:"1:543411211172:web:f9a6065f92ab3d84238f31",databaseURL:url},"friends"));
     var conn=D.ref(db,".info/connected"),list=D.ref(db,"presence");
     D.onValue(conn,function(s){
       online=s.val()===true;

@@ -60,7 +60,9 @@ function worldTop(){
   for(i=k.length-1;i>=0;i--){m=w[k[i]];if(!m||F.blocks[m.u])continue;x=clean(m.m,100);if(x&&!badText(x))break;x="";}
   if(window.PJSK_WORLD!==x){window.PJSK_WORLD=x;window.dispatchEvent(new Event("pjskworld"));}
 }
-function isOnline(uid){var o=F.online[uid],now=Date.now()+F.offset,k;for(k in o||{}){if(o[k]&&now-o[k].t<150000)return o[k];}return null;}
+/* オンラインの印は5分ごとに更新する(1分ごとだと、全員に届く通信が多すぎるため)。閉じた人の印は、サーバーがすぐ消す */
+var BEAT=300000,ALIVE=660000,AWAY=60000;
+function isOnline(uid){var o=F.online[uid],now=Date.now()+F.offset,k;for(k in o||{}){if(o[k]&&now-o[k].t<ALIVE)return o[k];}return null;}
 
 /* ---- 接続 ---- */
 var mods=null;
@@ -71,10 +73,22 @@ function load(){
     D=m[1];db=D.getDatabase(app);
     D.onValue(ref(".info/serverTimeOffset"),function(s){F.offset=s.val()||0;});
     D.onValue(ref("online"),function(s){F.online=s.val()||{};paint();},function(){});
+    rest();
     return {auth:m[2],app:app};
   });
   mods.catch(function(){mods=null;});
   return mods;
+}
+/* 見ていないタブは、1分たったら接続を切る(同時に100人までのため)。戻ってきたら、すぐつなぎなおす。対戦の部屋にいる間は切らない */
+function rest(){
+  var timer=0,off=false;
+  function busy(){try{var v=window.PJSK_VS&&window.PJSK_VS();return !!(v&&v.code);}catch(e){return false;}}
+  function check(){
+    clearTimeout(timer);
+    if(!document.hidden){if(off){off=false;D.goOnline(db);}return;}
+    if(!off)timer=setTimeout(function(){if(!document.hidden)return;if(busy()){check();return;}off=true;D.goOffline(db);},AWAY);
+  }
+  document.addEventListener("visibilitychange",check);window.addEventListener("pageshow",check);check();
 }
 /* 未読の通知マーク: 個別チャットとグループの、最新の1通だけを見る。読んだ場所は端末の pjskRead に残す */
 var last={},watched={},inGroups={};
@@ -121,7 +135,7 @@ function signIn(){
     });
     D.onValue(D.query(ref("world"),D.orderByKey(),D.limitToLast(10)),function(s){F.world=s.val()||{};worldTop();},function(){F.world={};worldTop();});
     D.onValue(ref("myGroups/"+F.uid),function(s){inGroups=s.val()||{};watchChats();},function(){});
-    watchVote();presence();publishCard().catch(function(){});beat=setInterval(function(){presence();paint();},60000);paint();
+    watchVote();publishCard().catch(function(){});beat=setInterval(presence,BEAT);setInterval(paint,60000);D.onValue(ref(".info/connected"),function(s){if(s.val()===true)presence();});paint();
   });
   starting.catch(function(){starting=null;});
   return starting;
