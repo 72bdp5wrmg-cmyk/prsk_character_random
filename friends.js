@@ -92,6 +92,15 @@ function watchLast(key,path){
   },function(){dead=true;delete watched[key];delete last[key];mark();});
   if(!dead)watched[key]=off;
 }
+/* 投票チャット(総選挙): 締め切りまで、最新の1通を見る。締め切りは chat.html の VOTE_END と同じ */
+var VOTE_END=1798901940000,voteOff=null;
+function watchVote(){
+  if(voteOff||Date.now()>=VOTE_END)return;
+  voteOff=D.onValue(D.query(ref("election/feed"),D.orderByChild("t"),D.limitToLast(1)),function(s){
+    var v=s.val()||{},k=Object.keys(v)[0];last.vote=k&&v[k].t?{k:v[k].t,u:k}:null;mark();
+  },function(){delete last.vote;mark();});
+  setTimeout(function(){if(voteOff)voteOff();delete last.vote;mark();},Math.min(2147483000,VOTE_END-Date.now()));
+}
 function watchChats(){
   var want={},k;
   for(k in F.friends)want["dm:"+k]="dm/"+(F.uid<k?F.uid+"/"+k:k+"/"+F.uid);
@@ -112,7 +121,7 @@ function signIn(){
     });
     D.onValue(D.query(ref("world"),D.orderByKey(),D.limitToLast(10)),function(s){F.world=s.val()||{};worldTop();},function(){F.world={};worldTop();});
     D.onValue(ref("myGroups/"+F.uid),function(s){inGroups=s.val()||{};watchChats();},function(){});
-    presence();publishCard().catch(function(){});beat=setInterval(function(){presence();paint();},60000);paint();
+    watchVote();presence();publishCard().catch(function(){});beat=setInterval(function(){presence();paint();},60000);paint();
   });
   starting.catch(function(){starting=null;});
   return starting;
@@ -221,7 +230,7 @@ var CSS="#fr-back{position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(1
 +"#fr-online{margin:4px 0 8px;width:100%;padding:8px 12px}#fr-online summary{cursor:pointer;font-weight:700}"
 +"#fr-vote{box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:46px;margin:0 0 10px;padding:9px 14px;border:2px solid #fff;border-radius:16px;background:#c4005f;color:#fff;font:700 15px/1.4 system-ui,sans-serif;text-align:left;text-decoration:none;text-shadow:none;letter-spacing:normal}#fr-vote[hidden]{display:none}#fr-vote span{color:#fff;text-shadow:none}#fr-vote span+span{flex:none;font-size:14px}#fr-vote:focus-visible{outline:3px solid #1d1533;outline-offset:2px}"
 +"#fr-toast{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));max-width:420px;margin:0 auto;z-index:9200;border:2px solid #4a3a7a;box-shadow:0 8px 24px rgba(0,0,0,.35)}"
-+".fr-panel{margin:10px 0}#pf-gear.fr-new::after{content:'●';color:#d6204b;margin-left:4px}";
++".fr-panel{margin:10px 0}#pf-fr.fr-new{position:relative;box-shadow:0 0 0 2px #ff3b5c}#pf-fr.fr-new::after{content:'';position:absolute;top:3px;right:3px;width:9px;height:9px;border-radius:50%;background:#ff3b5c}";
 var voteBtn,back,box,online,toast,panel,after,roomSent="",roomMates={},invited={};
 function open(k){view=k||{k:"home"};back.hidden=false;draw();}
 /* 全体チャットの名前を押したとき: 相手のプロフィール */
@@ -357,9 +366,7 @@ var mateSig="";
 window.PJSK_FR={mark:mark,load:load,erase:erase,offline:function(){if(!conn||!F.uid)return Promise.resolve();return D.remove(ref("online/"+F.uid+"/"+conn)).catch(function(){});},ready:READY,state:F,started:function(){return !!F.uid;},lang:lang,open:function(){if(back)open();},profile:profile,ref:ref,db:function(){return D;},isOnline:isOnline,name:myName,icon:myIcon,clean:clean,bad:badText,block:block};
 function paint(){
   if(!back)return;
-  var g=document.getElementById("pf-gear");if(g)g.classList.toggle("fr-new",Object.keys(F.reqs).length>0);
-  var b=document.getElementById("fr-open");if(b)b.textContent=t("fr")+(Object.keys(F.reqs).length?" ("+Object.keys(F.reqs).length+")":"");
-  var l=document.getElementById("fr-line");if(l)l.textContent=t("fr");
+  var b=document.getElementById("pf-fr");if(b){var n=Object.keys(F.reqs).length,name=t("fr")+(n?" ("+n+")":"");b.classList.toggle("fr-new",n>0);b.setAttribute("aria-label",name);b.title=name;}
   var sig=JSON.stringify([Object.keys(F.friends),Object.keys(F.blocks),lang()]);if(sig!==mateSig){mateSig=sig;paintMates();}
   draw();paintOnline();paintToast();paintRoomBits();window.dispatchEvent(new Event("pjskfr"));
 }
@@ -370,9 +377,9 @@ function start(){
   document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!back.hidden){back.hidden=true;box.textContent="";}else if(!back.hidden&&back.contains(e.target))e.stopPropagation();},true);
   toast=el("div");toast.id="fr-toast";toast.hidden=true;toast.setAttribute("data-noi18n","");document.body.appendChild(toast);
   panel=el("div","fr-panel");panel.setAttribute("data-noi18n","");panel.hidden=true;after=el("div","fr-panel");after.setAttribute("data-noi18n","");after.hidden=true;
-  /* 設定のメニューに「フレンド」の行 */
-  var menu=document.getElementById("pf-menu");
-  if(menu){var line=el("div","pf-line");var s=el("span","",t("fr"));s.id="fr-line";s.setAttribute("data-noi18n","");line.appendChild(s);var ob=btn(t("fr"),function(){menu.hidden=true;open();});ob.id="fr-open";ob.setAttribute("data-noi18n","");line.appendChild(ob);menu.appendChild(line);}
+  /* 上の1行の「言語」の左に、フレンドのボタン */
+  var wrap=document.getElementById("pf-wrap");
+  if(wrap){var fb=el("button","","🤝");fb.type="button";fb.id="pf-fr";fb.setAttribute("data-noi18n","");fb.setAttribute("aria-haspopup","dialog");fb.addEventListener("click",function(){var menu=document.getElementById("pf-menu");if(menu)menu.hidden=true;open();});wrap.insertBefore(fb,document.getElementById("pf-lang")||document.getElementById("pf-gear"));}
   /* プロフィールの中にも */
   window.addEventListener("pjskprofile",function(e){
     var d=el("div","fr-row");d.id="fr-prof";

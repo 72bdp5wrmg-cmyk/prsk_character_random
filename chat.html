@@ -51,7 +51,7 @@ html.pj-embed main{padding:4px 10px 12px}html.pj-embed h1,html.pj-embed a.top,ht
 <p id="note" role="status"></p>
 <div class="card" id="gate"><p id="gatetext"></p><button type="button" class="main" id="gatebtn" data-t="start">フレンド機能を使う</button></div>
 <div id="home" hidden>
-  <div class="card vote" id="vcard" hidden><div><b>🗳 <span data-t="vote"></span></b><span data-t="vend"></span></div><button type="button" class="main" id="govote" data-t="see">見る</button></div>
+  <div class="card vote" id="vcard" hidden><div><b>🗳 <span data-t="vote"></span> <span class="new" id="vnew" hidden>● NEW</span></b><span data-t="vend"></span></div><button type="button" class="main" id="govote" data-t="see">見る</button></div>
   <div class="card"><h2 data-t="all">全体チャット</h2><p data-t="allnote"></p><button type="button" class="main" id="goall" data-t="enter">入る</button></div>
   <div class="card"><h2 data-t="friends">フレンド</h2><div id="flist"></div><button type="button" id="addfr" data-t="addfr">フレンドを追加する</button></div>
   <div class="card"><h2 data-t="groups">グループ</h2><div id="glist"></div><button type="button" class="main" id="newg" data-t="newg">グループを作る</button></div>
@@ -199,10 +199,10 @@ function voteOver(){
 setTimeout(function(){if(cur&&cur.type==="vote")goList();else render();},Math.min(2147483000,Math.max(0,VOTE_END-Date.now()+1500)));
 /* 開いて見えているチャットは、読んだことにする(重ねたチャットを閉じている間は数えない) */
 function seen(){
-  if(!cur||(cur.type!=="dm"&&cur.type!=="g")||document.visibilityState!=="visible")return;
+  if(!cur||cur.type==="all"||document.visibilityState!=="visible")return;
   var f=window.frameElement;if(f&&!f.getClientRects().length)return;
-  var k=Object.keys(msgs).sort().pop();if(!k)return;
-  var key=cur.type+":"+cur.id,r;try{r=JSON.parse(localStorage.getItem("pjskRead")||"{}")||{};}catch(e){r={};}
+  var vt=cur.type==="vote",k=vt?Math.max.apply(null,[0].concat(Object.keys(msgs).map(function(u){return msgs[u].t||0;}))):Object.keys(msgs).sort().pop();if(!k)return;
+  var key=vt?"vote":cur.type+":"+cur.id,r;try{r=JSON.parse(localStorage.getItem("pjskRead")||"{}")||{};}catch(e){r={};}
   if(r[key]>=k)return;r[key]=k;try{localStorage.setItem("pjskRead",JSON.stringify(r));}catch(e){}
   FR().mark();
 }
@@ -293,7 +293,7 @@ function render(){
   $("gatebtn").hidden=!(window.PJSK_FR&&FR().ready);
   if(!ok){$("home").hidden=true;$("room").hidden=true;return;}
   listen();
-  $("vcard").hidden=voteOver();
+  $("vcard").hidden=voteOver();$("vnew").hidden=!(S().unread&&S().unread.vote);
   if(cur&&cur.type!=="all"&&cur.type!=="vote"){
     /* 一度開けた相手がいなくなったら一覧へ。まだ届いていないときは少し待つ */
     var here=cur.type==="g"?!!groups[cur.id]:!!S().friends[cur.id];
@@ -317,7 +317,7 @@ function onFr(){
   render();
 }
 window.addEventListener("pjskfr",onFr);
-window.addEventListener("pjskmark",function(){if(!cur&&!$("home").hidden)paintList();});
+window.addEventListener("pjskmark",function(){$("vnew").hidden=!(S().unread&&S().unread.vote);if(!cur&&!$("home").hidden)paintList();});
 window.addEventListener("hashchange",route);window.addEventListener("popstate",route);
 $("govote").addEventListener("click",function(){location.hash="vote";});
 $("goall").addEventListener("click",function(){location.hash="all";});
