@@ -3,7 +3,6 @@
 (function(){
 "use strict";
 var P=window.PJSK_PROFILE_API;if(!P||window.PJSK_FRIENDS)return;window.PJSK_FRIENDS=true;
-var VOTE_URL=((document.currentScript&&document.currentScript.src)||"/prsk_character_random/").replace(/[^\/]*$/,"")+"senkyo.html"; /* 総選挙の投票ページ */
 var CFG=window.PJSK_FIREBASE||{},READY=!!CFG.apiKey;
 var DB_URL="https://prsk-character-random-default-rtdb.asia-southeast1.firebasedatabase.app",SDK="https://www.gstatic.com/firebasejs/13.4.0/";
 var GAME="/prsk_character_random/",MSG_MAX=60;
@@ -243,10 +242,9 @@ var CSS="#fr-back{position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(1
 +".fr-b,.fr-main{font:700 13px system-ui,sans-serif;border:1.5px solid #4a3a7a;background:#fff;color:#1d1533;border-radius:999px;padding:6px 12px;cursor:pointer;margin:0;width:auto;min-height:0;box-shadow:none}.fr-main{background:#4a3a7a;color:#fff}.fr-w{color:#a3173a;border-color:#a3173a}"
 +".fr-dot{font-weight:700;color:#777}.fr-dot.on{color:#14803c}#fr-box input,#fr-box textarea{font-size:16px;padding:8px;border:1.5px solid #8a7ab8;border-radius:8px;background:#fff;color:#1d1533;width:100%}#fr-code{font:700 20px monospace;letter-spacing:.1em}"
 +"#fr-online{margin:4px 0 8px;width:100%;padding:8px 12px}#fr-online summary{cursor:pointer;font-weight:700}"
-+"#fr-vote{box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:46px;margin:0 0 10px;padding:9px 14px;border:2px solid #fff;border-radius:16px;background:#c4005f;color:#fff;font:700 15px/1.4 system-ui,sans-serif;text-align:left;text-decoration:none;text-shadow:none;letter-spacing:normal}#fr-vote[hidden]{display:none}#fr-vote span{color:#fff;text-shadow:none}#fr-vote span+span{flex:none;font-size:14px}#fr-vote:focus-visible{outline:3px solid #1d1533;outline-offset:2px}"
 +"#fr-toast{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));max-width:420px;margin:0 auto;z-index:9200;border:2px solid #4a3a7a;box-shadow:0 8px 24px rgba(0,0,0,.35)}"
 +".fr-panel{margin:10px 0}#pf-fr.fr-new{position:relative;box-shadow:0 0 0 2px #ff3b5c}#pf-fr.fr-new::after{content:'';position:absolute;top:3px;right:3px;width:9px;height:9px;border-radius:50%;background:#ff3b5c}";
-var voteBtn,back,box,online,toast,panel,after,roomSent="",roomMates={},invited={};
+var back,box,online,toast,panel,after,roomSent="",roomMates={},invited={};
 function open(k){view=k||{k:"home"};back.hidden=false;draw();}
 /* 全体チャットの名前を押したとき: 相手のプロフィール */
 function profile(uid,n,i){
@@ -327,7 +325,6 @@ function draw(){
 }
 /* アキネーター・対戦以外のページ: オンラインの人の一覧 */
 function paintOnline(){
-  if(voteBtn){voteBtn.firstChild.textContent="🗳 "+t("vote");voteBtn.lastChild.textContent=t("votego");}
   if(!online)return;
   var o=online.open,n=0,uid;for(uid in F.online){if(isOnline(uid)&&uid!==F.uid&&!F.blocks[uid])n++;}
   online.textContent="";online.appendChild(el("summary","","🟢 "+t("onl")+" ("+n+")"));
@@ -415,13 +412,8 @@ function start(){
   if(READY&&!/privacy\.html$/.test(p)){
     online=el("details");online.id="fr-online";online.setAttribute("data-noi18n","");
     var rowEl=document.getElementById("pf-row");rowEl.parentNode.insertBefore(online,rowEl.nextSibling);
-    /* 総選挙の投票ページへのボタン。投票ページ自身と、重ねて開いたチャットには出さない。締め切ったら(election/closed が true)自動で消える */
-    if(!/senkyo(\.html)?$/.test(p)&&!document.documentElement.classList.contains("pj-embed")){
-      voteBtn=el("a");voteBtn.id="fr-vote";voteBtn.href=VOTE_URL;voteBtn.setAttribute("data-noi18n","");voteBtn.appendChild(el("span"));voteBtn.appendChild(el("span"));
-      online.parentNode.insertBefore(voteBtn,online.nextSibling);
-    }
     load().then(function(){
-      paint();if(voteBtn)D.onValue(ref("election/closed"),function(s){voteBtn.hidden=s.val()===true;},function(){});
+      paint();
     }).catch(function(){online.hidden=true;});
   }
   window.addEventListener("pjsklang",paint);new MutationObserver(paint).observe(document.documentElement,{attributes:true,attributeFilter:["lang"]});
